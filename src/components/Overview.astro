@@ -190,7 +190,10 @@ const sections: { id: FacetId; title: string; zh: string; items: SkyItem[] }[] =
         ))
       }
 
-      <p class="ov__top"><a href="#">↑ Back to the pillars</a></p>
+      <footer class="ov__foot">
+        <a class="ov__top" href="#" data-back-top>↑ Back to the pillars</a>
+        <button type="button" class="ov__motion" data-motion-toggle aria-pressed="false">Reduce motion</button>
+      </footer>
     </div>
   </div>
 </section>
@@ -200,7 +203,7 @@ const sections: { id: FacetId; title: string; zh: string; items: SkyItem[] }[] =
   // it scrolls into view (together, they follow one another). And a card is lit where the pointer is.
   const ov = document.querySelector<HTMLElement>('.ov');
   if (ov) {
-    const items = [...ov.querySelectorAll<HTMLElement>('.ov__card, .ov__head, .ov__sec > .ov__text, .ov__empty, .ov__rows > li, .ov__paper, .ov__sec > .ov__btns, .ov__top')];
+    const items = [...ov.querySelectorAll<HTMLElement>('.ov__card, .ov__head, .ov__sec > .ov__text, .ov__empty, .ov__rows > li, .ov__paper, .ov__sec > .ov__btns, .ov__foot')];
     if ('IntersectionObserver' in window) {
       const io = new IntersectionObserver(
         (entries) => {
@@ -647,20 +650,50 @@ const sections: { id: FacetId; title: string; zh: string; items: SkyItem[] }[] =
     box-shadow: 0 0 18px -6px var(--c);
   }
 
-  .ov__top {
-    margin: 0;
+  .ov__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 24px;
+    padding-top: 12px;
+    border-top: 1px solid var(--hairline-soft);
     font: 500 12px/1.5 var(--font-mono);
     letter-spacing: 0.14em;
     text-transform: uppercase;
   }
 
-  .ov__top a {
+  .ov__top {
     color: var(--dim);
     text-decoration: none;
   }
 
-  .ov__top a:hover {
+  .ov__top:hover {
     color: var(--starlight);
+  }
+
+  .ov__motion {
+    padding: 6px 11px;
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--dim);
+    font: inherit;
+    letter-spacing: 0.1em;
+    text-transform: none;
+    cursor: pointer;
+    transition: border-color var(--t-identify) var(--ease), color var(--t-identify) var(--ease), background-color var(--t-identify) var(--ease);
+  }
+
+  .ov__motion:hover {
+    border-color: var(--signal-cyan);
+    color: var(--starlight);
+  }
+
+  .ov__motion[aria-pressed='true'] {
+    border-color: var(--selection-gold);
+    color: var(--selection-gold);
+    background: rgb(233 193 143 / 0.1);
   }
 
   /* phones and narrow windows: one column, the card on top */

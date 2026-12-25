@@ -75,7 +75,8 @@ const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
   data-home={home ? '1' : '0'}
   data-focus={focus ?? ''}
   data-profile-part={PROFILE_PART}
-  data-parts={JSON.stringify(parts.map((p) => ({ id: p.f.id, spot: spots[p.f.id], wide: p.wide, tall: p.tall })))}
+  data-site-name={profile.name}
+  data-parts={JSON.stringify(parts.map((p) => ({ id: p.f.id, name: p.f.name, spot: spots[p.f.id], wide: p.wide, tall: p.tall })))}
 >
   <!-- the still image: what shows without WebGL (the living sky is drawn behind the page instead) -->
   <img
@@ -230,7 +231,7 @@ const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
     }
     {
       sky.map((f) => (
-        <div class="ex__cap" data-open={f.id} style={`--c:${f.color}`} hidden>
+        <div class="ex__cap" data-open={f.id} style={`--c:${f.color}`} hidden={focus !== f.id}>
           {focus === f.id ? <h1 class="ex__name">{f.name}</h1> : <h2 class="ex__name">{f.name}</h2>}
           <p class="ex__tag">
             <span lang="zh">{f.nameZh}</span> · {f.line}
@@ -240,7 +241,7 @@ const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
     }
   </div>
 
-  <aside class="ex__card" aria-live="polite" data-card hidden>
+  <aside class="ex__card" role="dialog" aria-label="Details" tabindex="-1" data-card hidden>
     <button type="button" class="ex__close" data-close aria-label="Close">×</button>
     <div data-card-body></div>
   </aside>
@@ -831,6 +832,12 @@ const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
     transition: opacity 300ms ease;
   }
 
+  @media (hover: none) {
+    .part__label {
+      opacity: 0.9;
+    }
+  }
+
   .part:hover .part__label,
   .part:focus-visible .part__label {
     opacity: 1;
@@ -1074,15 +1081,18 @@ const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
 
   .ex__close {
     position: absolute;
-    top: 10px;
-    right: 10px;
-    width: 32px;
-    height: 32px;
+    top: 4px;
+    right: 4px;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
     border: 0;
     border-radius: var(--radius-sm);
     background: none;
     color: var(--muted);
     font-size: 22px;
+    line-height: 1;
     cursor: pointer;
   }
 
@@ -1165,6 +1175,18 @@ const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
       width: auto;
       max-height: 58%;
       border-radius: var(--radius-md) var(--radius-md) 0 0;
+    }
+  }
+
+  @media (max-height: 520px) {
+    .ex__card.is-profile {
+      top: 50%;
+      max-height: calc(100% - 72px);
+      padding: 20px 24px 18px;
+    }
+
+    .ex__card.is-profile .sitem__name {
+      font-size: 24px;
     }
   }
 

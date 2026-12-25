@@ -121,20 +121,25 @@ const year = new Date().getFullYear();
     )}
 
     <script>
-      const toggle = document.querySelector<HTMLButtonElement>('[data-motion-toggle]');
+      const toggles = [...document.querySelectorAll<HTMLButtonElement>('[data-motion-toggle]')];
       const root = document.documentElement;
-      const sync = () => toggle?.setAttribute('aria-pressed', String(root.dataset.motion === 'reduce'));
+      const sync = () => {
+        const reduced = root.dataset.motion === 'reduce';
+        for (const btn of toggles) btn.setAttribute('aria-pressed', String(reduced));
+      };
       sync();
-      toggle?.addEventListener('click', () => {
-        const reduce = root.dataset.motion !== 'reduce';
-        if (reduce) root.dataset.motion = 'reduce';
-        else delete root.dataset.motion;
-        try {
-          localStorage.setItem('oq.motion', reduce ? 'reduce' : 'full');
-        } catch {}
-        sync();
-        window.dispatchEvent(new CustomEvent('oq:motion'));
-      });
+      for (const btn of toggles) {
+        btn.addEventListener('click', () => {
+          const reduce = root.dataset.motion !== 'reduce';
+          if (reduce) root.dataset.motion = 'reduce';
+          else delete root.dataset.motion;
+          try {
+            localStorage.setItem('oq.motion', reduce ? 'reduce' : 'full');
+          } catch {}
+          sync();
+          window.dispatchEvent(new CustomEvent('oq:motion'));
+        });
+      }
     </script>
   </body>
 </html>
