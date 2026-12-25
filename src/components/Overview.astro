@@ -209,7 +209,7 @@ const navLinks = [
                     const addr = isMail ? l.href.slice(7) : '';
                     return isMail ? (
                       <span class="ov__contact-pair">
-                        <a class="btn" href={l.href}>
+                        <a class="btn" href={l.href} rel="noopener">
                           {s.name}
                           {linkMark(l.href)}
                         </a>
