@@ -121,8 +121,8 @@ const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
     {
       parts.map(({ f }) => (
         <g class="xpart" data-xpart={f.id} style={`--c:${f.color}`}>
-          {f.lines.map(([a, b]) => (
-            <line class="xline" data-a={a.id} data-b={b.id} />
+          {f.lines.map(([a, b], li) => (
+            <line class="xline" data-a={a.id} data-b={b.id} style={`--li:${li}`} />
           ))}
           {f.chains.map((c) => (
             <text class="xchain" data-chain={c.id}>
@@ -442,6 +442,18 @@ const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
     stroke-width: 1.2;
   }
 
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html:not([data-motion='reduce'])) .xpart.is-open .xline {
+      stroke-dasharray: var(--len, 300);
+      animation: xline-draw 620ms var(--ease) calc(220ms + var(--li, 0) * 110ms) both;
+    }
+  }
+
+  @keyframes xline-draw {
+    from { stroke-dashoffset: var(--len, 300); stroke-opacity: 0.12; }
+    to { stroke-dashoffset: 0; stroke-opacity: 0.55; }
+  }
+
   /* a chain's name: a quiet heading over its stars */
   .xchain {
     font: 600 calc(11px * var(--xs, 1)) var(--font-mono);
@@ -584,6 +596,21 @@ const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
     animation-delay: calc(200ms + var(--i) * 90ms);
   }
 
+  /* spotlight the selected star and its card while gently dimming sibling stars */
+  .ex.has-selection .xpart.is-open .xstar {
+    animation: none;
+    transition: opacity 280ms var(--ease);
+  }
+
+  .ex.has-selection .xpart.is-open .xstar:not(.is-selected) {
+    opacity: 0.42;
+  }
+
+  .ex.has-selection .xpart.is-open .xstar:not(.is-selected):hover,
+  .ex.has-selection .xpart.is-open .xstar:not(.is-selected):focus-visible {
+    opacity: 0.95;
+  }
+
   /* a part with no stars yet: a dashed ring that slowly turns, and the word under it */
   .xempty__ring {
     fill: none;
@@ -654,6 +681,16 @@ const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
   /* the parts come out with the sky, not before it */
   :global(html.js:not(.sky-ready)) .part {
     opacity: 0;
+  }
+
+  :global(html.sky-ready) .ex:not(.is-open) .part {
+    transition: opacity 320ms var(--ease);
+  }
+
+  @media (hover: hover) {
+    .ex:not(.is-open) .ex__parts:has(.part:hover) .part:not(:hover) {
+      opacity: 0.46;
+    }
   }
 
   @media (max-aspect-ratio: 9 / 10) {
@@ -828,8 +865,20 @@ const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
     white-space: nowrap;
     pointer-events: none;
     text-shadow: 0 0 3px #030610, 0 0 8px #030610, 0 0 16px rgb(3 6 16 / 0.85);
-    opacity: 0.55;
+    opacity: 0.66;
     transition: opacity 300ms ease;
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    :global(html:not([data-motion='reduce'])) .ex:not(.is-open) .part__label {
+      animation: part-label-pulse 2.5s ease-out calc(var(--i) * -2.5s / var(--n, 4)) infinite;
+    }
+  }
+
+  @keyframes part-label-pulse {
+    0%, 62% { opacity: 0.66; }
+    70% { opacity: 0.96; }
+    100% { opacity: 0.66; }
   }
 
   @media (hover: none) {
@@ -840,6 +889,7 @@ const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
 
   .part:hover .part__label,
   .part:focus-visible .part__label {
+    animation: none;
     opacity: 1;
   }
 
