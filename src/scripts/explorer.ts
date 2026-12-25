@@ -44,6 +44,7 @@ const FLY_OUT = 900;
 declare global {
   interface Window {
     __oqView?: ViewRect;
+    __oqSharpen?: boolean;
   }
 }
 
@@ -109,6 +110,7 @@ export function initExplorer(root: HTMLElement) {
   function apply() {
     const rr = root.getBoundingClientRect();
     window.__oqView = { x: rr.left + w / 2 - cam.cx * cam.s, y: rr.top + h / 2 - cam.cy * cam.s, w: W * cam.s, h: H * cam.s };
+    dispatchEvent(new CustomEvent('oq:view'));
     const sh = shape();
 
     for (const p of parts) {
@@ -197,6 +199,7 @@ export function initExplorer(root: HTMLElement) {
     // on a large, sharp screen, the full-size copy of the photo
     if (!sharp && W * cam.s * (devicePixelRatio || 1) > 1900) {
       sharp = true;
+      window.__oqSharpen = true;
       dispatchEvent(new CustomEvent('pillars:sharpen'));
       if (!html.classList.contains('has-gl')) still.src = '/sky/pillars-max.webp';
     }
@@ -403,6 +406,7 @@ export function initExplorer(root: HTMLElement) {
   /* ── the window ── */
   // the home page scrolls on to its second screen: the sky's pillars (placed from __oqView) move up with it
   let scrollQueued = false;
+  let wasOffscreen = false;
   addEventListener(
     'scroll',
     () => {
@@ -410,6 +414,9 @@ export function initExplorer(root: HTMLElement) {
       scrollQueued = true;
       requestAnimationFrame(() => {
         scrollQueued = false;
+        const off = root.getBoundingClientRect().bottom < -200;
+        if (off && wasOffscreen) return;
+        wasOffscreen = off;
         apply();
       });
     },

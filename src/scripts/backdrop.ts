@@ -1,5 +1,4 @@
 import { PILLARS } from '../data/pillars';
-import { fitPillars } from '../lib/pillars-fit';
 import { reducedMotion } from './motion';
 import { LivingPillars, type Rect, type View } from './pillars-gl';
 
@@ -23,14 +22,15 @@ export function initBackdrop(el: HTMLElement) {
   const zoom = Number(el.dataset.zoom ?? 1.4);
   const dimBase = Number(el.dataset.dim ?? 0.55);
   const wide = innerWidth / Math.max(1, innerHeight) >= 0.9 && innerWidth >= 700;
+  const ex = mode === 'explore' ? document.querySelector<HTMLElement>('[data-ex]') : null;
+  const basePhoto = wide ? PILLARS.variants.wide.src : PILLARS.variants.tall.src;
 
   let lp: LivingPillars | null = null;
+  let sharpLoaded = false;
+  let skyVisible = true;
+  let rafId = 0;
   const start = performance.now();
   let still = reducedMotion();
-  addEventListener('oq:motion', () => {
-    still = reducedMotion();
-    dirty = true;
-  });
 
   // the pointer nudges the far layer a little
   const ptr = { x: 0, y: 0, tx: 0, ty: 0 };
@@ -47,23 +47,14 @@ export function initBackdrop(el: HTMLElement) {
   const intro = mode === 'explore' && html.classList.contains('sky-intro') ? performance.now() : 0;
 
   let dirty = true;
-  addEventListener('scroll', () => (dirty = true), { passive: true });
-  addEventListener('resize', () => (dirty = true));
-
   const IMG = PILLARS.size;
-
-  let edge = 0.02;
 
   /** The near layer's place on screen, before any camera move. */
   function baseRect(): Rect {
     const vw = innerWidth;
     const vh = innerHeight;
     const view = mode === 'explore' ? window.__oqView : undefined;
-    if (view) {
-      // fade in from the dark where the image's left edge shows
-      edge = view.x > 4 ? 0.22 : 0.02;
-      return { ...view };
-    }
+    if (view) return { ...view };
     const s = Math.max(vw / IMG.w, vh / IMG.h) * zoom;
     const w = IMG.w * s;
     const h = IMG.h * s;
@@ -75,7 +66,7 @@ export function initBackdrop(el: HTMLElement) {
   const about = (r: Rect, cx: number, cy: number, k: number): Rect => ({ x: cx + (r.x - cx) * k, y: cy + (r.y - cy) * k, w: r.w * k, h: r.h * k });
 
   function frame(now: number) {
-    if (!lp) return;
+    if (!lp || lp.isContextLost()) return;
     const t = (now - start) / 1000;
     const vw = innerWidth;
     const vh = innerHeight;
@@ -105,16 +96,15 @@ export function initBackdrop(el: HTMLElement) {
     }
     rect.x += near[0];
     rect.y += near[1];
-    if (mode === 'explore') {
-      const ex = document.querySelector<HTMLElement>('[data-ex]');
-      ex?.style.setProperty('--nx', `${near[0].toFixed(2)}px`);
-      ex?.style.setProperty('--ny', `${near[1].toFixed(2)}px`);
+    if (ex) {
+      ex.style.setProperty('--nx', `${near[0].toFixed(2)}px`);
+      ex.style.setProperty('--ny', `${near[1].toFixed(2)}px`);
     }
 
     // big shifts tear the photo where near meets far: keep the parallax a gentle one
     const m = Math.hypot(par[0], par[1]);
     if (m > 36) par = [(par[0] * 36) / m, (par[1] * 36) / m];
-    lp.set({ ...v, rect, par, dim, edge });
+    lp.set({ ...v, rect, par, dim });
     lp.draw(still ? 0 : t);
   }
 
@@ -122,12 +112,24 @@ export function initBackdrop(el: HTMLElement) {
   const fps = mode === 'page' ? 30 : 45;
   let last = 0;
   let lastView = '';
+
+  const needsContinuousLoop = (now: number) => {
+    if (document.hidden || !lp || lp.isContextLost()) return false;
+    if (mode === 'explore' && !skyVisible) return false;
+    return !still || (intro > 0 && now - intro < 3100);
+  };
+
+  function kick(markDirty = false) {
+    if (markDirty) dirty = true;
+    if (!lp || lp.isContextLost() || document.hidden || rafId) return;
+    rafId = requestAnimationFrame(loop);
+  }
+
   const loop = () => {
-    requestAnimationFrame(loop);
+    rafId = 0;
     // one clock for everything (frame timestamps can trail performance.now() a little)
     const now = performance.now();
-    if (document.hidden) return;
-    const animating = !still || (intro && now - intro < 3100);
+    if (document.hidden || !lp || lp.isContextLost()) return;
     // the explorer moved the camera
     if (mode === 'explore' && window.__oqView) {
       const v = window.__oqView;
@@ -137,14 +139,87 @@ export function initBackdrop(el: HTMLElement) {
         dirty = true;
       }
     }
+    const animating = needsContinuousLoop(now);
     if (!animating && !dirty) return;
-    if (now - last < 1000 / fps - 2) return;
-    last = now;
-    dirty = false;
-    frame(now);
+    if (dirty || now - last >= 1000 / fps - 2) {
+      last = now;
+      dirty = false;
+      frame(now);
+    }
+    if (needsContinuousLoop(now) || dirty) {
+      rafId = requestAnimationFrame(loop);
+    }
   };
 
-  LivingPillars.create(canvas, wide ? PILLARS.variants.wide.src : PILLARS.variants.tall.src, '/sky/pillars-maps.png').then((p) => {
+  addEventListener('oq:motion', () => {
+    still = reducedMotion();
+    kick(true);
+  });
+  addEventListener('oq:view', () => {
+    if (skyVisible) kick(true);
+  });
+  addEventListener(
+    'scroll',
+    () => {
+      if (mode === 'page' || skyVisible) kick(true);
+    },
+    { passive: true },
+  );
+  addEventListener('resize', () => kick(true));
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) kick(true);
+  });
+
+  // Pause the continuous 45fps WebGL loop once the home page has scrolled past the pillars into the
+  // second screen (which is 92% opaque dark), and resume seamlessly just before scrolling back up.
+  if (ex && html.classList.contains('scrolls') && 'IntersectionObserver' in window) {
+    new IntersectionObserver(
+      (entries) => {
+        const vis = entries[0]?.isIntersecting ?? true;
+        if (vis === skyVisible) return;
+        skyVisible = vis;
+        if (vis) kick(true);
+      },
+      { rootMargin: '180px 0px 0px 0px' },
+    ).observe(ex);
+  }
+
+  function loadSharp() {
+    if (sharpLoaded || !lp) return;
+    sharpLoaded = true;
+    const im = new Image();
+    im.decoding = 'async';
+    im.onload = () => {
+      lp?.replacePhoto(im);
+      kick(true);
+    };
+    im.src = '/sky/pillars-max.webp';
+  }
+
+  // Gracefully fall back to the still image if the browser reclaims the WebGL context
+  canvas.addEventListener('webglcontextlost', (ev) => {
+    ev.preventDefault();
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+    el.classList.remove('is-live');
+    html.classList.remove('has-gl');
+  });
+
+  canvas.addEventListener('webglcontextrestored', () => {
+    const src = sharpLoaded || window.__oqSharpen ? '/sky/pillars-max.webp' : basePhoto;
+    LivingPillars.create(canvas, src, '/sky/pillars-maps.png').then((p) => {
+      if (!p) return;
+      lp = p;
+      lp.setScale(mode === 'page' ? 0.6 : 1);
+      html.classList.add('has-gl');
+      el.classList.add('is-live');
+      kick(true);
+    });
+  });
+
+  LivingPillars.create(canvas, basePhoto, '/sky/pillars-maps.png').then((p) => {
     if (!p) {
       // no WebGL after all: show the still image instead
       html.classList.remove('has-gl');
@@ -152,25 +227,13 @@ export function initBackdrop(el: HTMLElement) {
       return;
     }
     lp = p;
-    // on a large, sharp screen the explorer asks for the full-size photo
-    addEventListener(
-      'pillars:sharpen',
-      () => {
-        const im = new Image();
-        im.decoding = 'async';
-        im.onload = () => {
-          lp?.replacePhoto(im);
-          dirty = true;
-        };
-        im.src = '/sky/pillars-max.webp';
-      },
-      { once: true },
-    );
     lp.setScale(mode === 'page' ? 0.6 : 1);
     frame(performance.now());
     el.classList.add('is-live');
     // the parts on the home page come out with the sky
     requestAnimationFrame(() => html.classList.add('sky-ready'));
-    requestAnimationFrame(loop);
+    if (window.__oqSharpen) loadSharp();
+    else addEventListener('pillars:sharpen', loadSharp, { once: true });
+    kick();
   });
 }
