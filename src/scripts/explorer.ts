@@ -46,6 +46,7 @@ declare global {
   interface Window {
     __oqView?: ViewRect;
     __oqSharpen?: boolean;
+    __oqCardOpen?: boolean;
   }
 }
 
@@ -382,6 +383,8 @@ export function initExplorer(root: HTMLElement) {
     card.style.setProperty('--c', getComputedStyle(groups.get(part)!).getPropertyValue('--c'));
     card.setAttribute('aria-label', starNames.get(id) ?? 'Details');
     card.hidden = false;
+    window.__oqCardOpen = true;
+    dispatchEvent(new CustomEvent('oq:card'));
     placeCard();
     card.focus({ preventScroll: true });
     // the figure may still be loading: place it again once the card has its full height
@@ -400,6 +403,8 @@ export function initExplorer(root: HTMLElement) {
     card.style.setProperty('--c', getComputedStyle(groups.get(current)!).getPropertyValue('--c'));
     card.setAttribute('aria-label', siteName);
     card.hidden = false;
+    window.__oqCardOpen = true;
+    dispatchEvent(new CustomEvent('oq:card'));
     placeCard();
     card.focus({ preventScroll: true });
   }
@@ -420,6 +425,8 @@ export function initExplorer(root: HTMLElement) {
     root.querySelectorAll('[data-star]').forEach((a) => a.classList.remove('is-selected'));
     card.hidden = true;
     card.classList.remove('is-profile');
+    window.__oqCardOpen = false;
+    dispatchEvent(new CustomEvent('oq:card'));
     if (current) {
       if (home) setHash(`#${current}`, hist);
       else if (current === initialFocus) setHash('', hist);

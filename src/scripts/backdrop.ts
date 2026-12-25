@@ -29,6 +29,8 @@ export function initBackdrop(el: HTMLElement) {
   let sharpLoaded = false;
   let skyVisible = true;
   let rafId = 0;
+  let cardFocus = window.__oqCardOpen ? 1 : 0;
+  let cardTarget = cardFocus;
   const start = performance.now();
   let still = reducedMotion();
 
@@ -72,10 +74,19 @@ export function initBackdrop(el: HTMLElement) {
     const vh = innerHeight;
     let rect = baseRect();
     let par: [number, number] = [0, 0];
+    // smooth optical depth-of-field blur & gentle dimming when a star or profile card is open
+    if (still) cardFocus = cardTarget;
+    else if (Math.abs(cardTarget - cardFocus) > 0.003) cardFocus += (cardTarget - cardFocus) * 0.14;
+    else cardFocus = cardTarget;
+
     // the explorer fills one screen and never scrolls; a page of text dims the sky behind it
-    let dim = mode === 'explore' ? 0 : dimBase;
+    let dim = mode === 'explore' ? cardFocus * 0.16 : dimBase;
     // on the home page the sky round the pillars sits darker than the photo (the pillars keep their light)
-    const v: Partial<View> = { skyDim: mode === 'explore' ? PILLARS.dim : 0, blur: mode === 'page' ? 1.1 : 0, life: still ? 0 : mode === 'page' ? 0.7 : 1 };
+    const v: Partial<View> = {
+      skyDim: mode === 'explore' ? PILLARS.dim : 0,
+      blur: mode === 'page' ? 1.1 : cardFocus * 0.85,
+      life: still ? 0 : mode === 'page' ? 0.7 : 1,
+    };
 
     let near: [number, number] = [0, 0];
     if (!still) {
@@ -116,6 +127,7 @@ export function initBackdrop(el: HTMLElement) {
   const needsContinuousLoop = (now: number) => {
     if (document.hidden || !lp || lp.isContextLost()) return false;
     if (mode === 'explore' && !skyVisible) return false;
+    if (!still && Math.abs(cardTarget - cardFocus) > 0.003) return true;
     return !still || (intro > 0 && now - intro < 3100);
   };
 
@@ -156,6 +168,10 @@ export function initBackdrop(el: HTMLElement) {
     kick(true);
   });
   addEventListener('oq:view', () => {
+    if (skyVisible) kick(true);
+  });
+  addEventListener('oq:card', () => {
+    cardTarget = window.__oqCardOpen ? 1 : 0;
     if (skyVisible) kick(true);
   });
   addEventListener(

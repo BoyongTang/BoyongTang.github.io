@@ -170,8 +170,11 @@ void main() {
   if (edgeX > -0.07) {
     vec2 sp = vec2(0.0, 0.0);
     vec2 sz = vec2(0.55, 0.3);
+    // break mirror symmetry on ultra-wide monitors with gentle continuous warp and per-flank offset
+    float sideShift = uv0.x > 0.5 ? 0.37 : 0.0;
+    vec2 warp = (vec2(fbm(uv0 * 1.6 + 2.3), fbm(uv0 * 1.6 + 8.7)) - 0.5) * 0.16 * smoothstep(-0.02, 0.22, edgeX);
     // it is far sky: it shifts with the far layer, so it moves with the mouse like the rest
-    vec2 skyUV = sp + mir((uv0 - sh - sp) / sz) * sz;
+    vec2 skyUV = sp + mir((uv0 - sh - sp) / sz + vec2(0.0, sideShift) + warp) * sz;
     vec3 sky = texture(uImg, skyUV, uBlur).rgb;
     if (uLife > 0.001) {
       float hz2 = fbm(skyUV * 3.0 + vec2(t * 0.004, -t * 0.007));
