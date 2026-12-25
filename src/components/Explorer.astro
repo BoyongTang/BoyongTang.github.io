@@ -663,7 +663,21 @@ const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
   }
 
   .ex.is-open .part {
-    opacity: 0.35;
+    opacity: 0.16;
+  }
+
+  .ex.is-open .part:hover,
+  .ex.is-open .part:focus-visible {
+    opacity: 0.9;
+  }
+
+  .ex.is-open .part .part__label {
+    opacity: 0;
+  }
+
+  .ex.is-open .part:hover .part__label,
+  .ex.is-open .part:focus-visible .part__label {
+    opacity: 1;
   }
 
   .ex.is-open .part.is-current {
@@ -1029,7 +1043,7 @@ const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
     max-height: calc(100% - 200px);
     padding: 32px 34px 28px;
     transform: translate(-50%, -50%);
-    animation: ex-card-in 450ms var(--ease) both;
+    animation: ex-profile-in 450ms var(--ease) both;
   }
 
   .ex__card.is-profile .profile {
@@ -1048,7 +1062,7 @@ const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
     margin-top: 8px;
   }
 
-  @keyframes ex-card-in {
+  @keyframes ex-profile-in {
     from { opacity: 0; transform: translate(-50%, calc(-50% + 10px)); }
     to { opacity: 1; transform: translate(-50%, -50%); }
   }
