@@ -39,7 +39,7 @@ const authorParts = (authors: string) => authors.split(profile.name).flatMap((pa
                 )}
                 {s.image && (
                   <figure class="sitem__fig">
-                    <a href={s.image.src} target="_blank" rel="noopener" title="Open the full-size figure">
+                    <a href={s.image.src} target="_blank" rel="noopener noreferrer" title="Enlarge figure" data-lightbox-trigger>
                       <img src={s.image.src} alt={s.image.alt} loading="lazy" decoding="async" fetchpriority="low" />
                     </a>
                   </figure>

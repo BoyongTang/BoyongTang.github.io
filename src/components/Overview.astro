@@ -142,7 +142,7 @@ const navLinks = [
                 {sec.items.map((s) => (
                   <article class:list={['ov__paper', !s.image && 'ov__paper--plain']}>
                     {s.image && (
-                      <a class="ov__fig" href={s.image.src} target="_blank" rel="noopener" title="Open the full-size figure">
+                      <a class="ov__fig" href={s.image.src} target="_blank" rel="noopener noreferrer" title="Enlarge figure" data-lightbox-trigger>
                         <img src={s.image.src} alt={s.image.alt} loading="lazy" decoding="async" fetchpriority="low" />
                       </a>
                     )}

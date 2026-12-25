@@ -469,7 +469,8 @@ export function initExplorer(root: HTMLElement) {
   });
 
   document.addEventListener('keydown', (ev) => {
-    if (ev.key === 'Escape') back();
+    if (ev.key !== 'Escape' || document.querySelector('dialog[open]')) return;
+    back();
   });
 
   /* ── browser history & back-to-pillars link ── */
