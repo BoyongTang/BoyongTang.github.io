@@ -1254,4 +1254,26 @@ const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
     from { opacity: 0; transform: translateY(14px); }
     to { opacity: 1; transform: none; }
   }
+
+  /* ── scroll-driven exit (home): caption and scroll hint lift and fade as the second screen rises ── */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports ((animation-timeline: scroll()) and (animation-range: 0px 300px)) {
+      :global(html.scrolls:not(.sky-intro):not([data-motion='reduce'])) .ex--home:not(.is-open) .ex__caption {
+        animation: ex-scroll-fade linear both;
+        animation-timeline: scroll(root block);
+        animation-range: 0px 340px;
+      }
+
+      :global(html.scrolls:not(.sky-intro):not([data-motion='reduce'])) .ex--home:not(.is-open) .ex__more {
+        animation: ex-scroll-fade linear both;
+        animation-timeline: scroll(root block);
+        animation-range: 0px 220px;
+      }
+    }
+  }
+
+  @keyframes ex-scroll-fade {
+    from { opacity: 1; translate: 0 0; }
+    to { opacity: 0; translate: 0 -24px; }
+  }
 </style>
