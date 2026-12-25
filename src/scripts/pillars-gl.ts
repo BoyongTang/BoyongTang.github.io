@@ -23,8 +23,6 @@ export interface View {
   blur: number;
   /** 0 = still, 1 = fully alive (flow, twinkle, pulse). */
   life: number;
-  /** How wide the image's left edge fades into the dark (fraction of its width). */
-  edge: number;
 }
 
 const VERT = `#version 300 es
@@ -49,7 +47,6 @@ uniform float uDim;
 uniform float uSky;
 uniform float uBlur;
 uniform float uLife;
-uniform float uEdge;
 in vec2 vPx;
 out vec4 o;
 
@@ -79,54 +76,66 @@ void main() {
   vec2 uv = uv0 - sh * (1.0 - d);
   d = depthAt(uv);
   uv = uv0 - sh * (1.0 - d);
-  d = depthAt(uv);
+  vec2 mapRG = texture(uMap, mir(uv)).rg;
+  d = mapRG.r;
 
   float t = uTime * uLife;
+  vec3 base = img(uv, 0.0);
 
   // gas streaming off the pillars: a two-phase flow, strongest at their edges, toward the light above
-  vec2 e = 1.0 / vec2(textureSize(uMap, 0));
-  vec2 grad = vec2(depthAt(uv + vec2(e.x, 0.0)) - depthAt(uv - vec2(e.x, 0.0)), depthAt(uv + vec2(0.0, e.y)) - depthAt(uv - vec2(0.0, e.y)));
-  float edge = clamp(length(grad) * 5.0, 0.0, 1.0);
-  vec2 wob = vec2(fbm(uv * 6.0 + 3.1), fbm(uv * 6.0 + 7.7)) - 0.5;
-  vec2 dir = normalize(vec2(0.2, -1.0) + wob * 1.6);
-  float ph = t * 0.05 + fbm(uv * 2.0) * 0.6;
-  float f0 = fract(ph);
-  float f1 = fract(ph + 0.5);
-  float amp = (0.0028 * edge + 0.0008 * (1.0 - d)) * uLife;
-  vec3 cA = img(uv - dir * amp * f0, uBlur);
-  vec3 cB = img(uv - dir * amp * f1, uBlur);
-  float wA = 1.0 - abs(1.0 - 2.0 * f0);
-  vec3 col = cA * wA + cB * (1.0 - wA);
+  vec3 col;
+  if (uLife > 0.001) {
+    vec2 e = 1.0 / vec2(textureSize(uMap, 0));
+    vec2 grad = vec2(depthAt(uv + vec2(e.x, 0.0)) - depthAt(uv - vec2(e.x, 0.0)), depthAt(uv + vec2(0.0, e.y)) - depthAt(uv - vec2(0.0, e.y)));
+    float edge = clamp(length(grad) * 5.0, 0.0, 1.0);
+    vec2 wob = vec2(fbm(uv * 6.0 + 3.1), fbm(uv * 6.0 + 7.7)) - 0.5;
+    vec2 dir = normalize(vec2(0.2, -1.0) + wob * 1.6);
+    float ph = t * 0.05 + fbm(uv * 2.0) * 0.6;
+    float f0 = fract(ph);
+    float f1 = fract(ph + 0.5);
+    float amp = (0.0028 * edge + 0.0008 * (1.0 - d)) * uLife;
+    vec3 cA = img(uv - dir * amp * f0, uBlur);
+    vec3 cB = img(uv - dir * amp * f1, uBlur);
+    float wA = 1.0 - abs(1.0 - 2.0 * f0);
+    col = cA * wA + cB * (1.0 - wA);
+  } else {
+    col = uBlur > 0.001 ? img(uv, uBlur) : base;
+  }
 
   // refine: the picture is small and stretched, so restore edge contrast. An unsharp mask whose radius
   // follows how much each picture pixel is magnified on screen (kept off the smooth black sky).
   vec2 tp = 1.0 / uImgPx;
   float mag = clamp(uRect.z / uImgPx.x, 1.0, 4.0);       // screen px per texture px
-  vec2 r1 = tp * (0.9 + 0.35 * mag);
-  vec3 ring = 0.25 * (img(uv + vec2(r1.x, 0.0), 0.0) + img(uv - vec2(r1.x, 0.0), 0.0) +
-                      img(uv + vec2(0.0, r1.y), 0.0) + img(uv - vec2(0.0, r1.y), 0.0));
-  vec3 ring2 = 0.25 * (img(uv + r1 * 2.2, 0.6) + img(uv - r1 * 2.2, 0.6) +
-                       img(uv + vec2(r1.x, -r1.y) * 2.2, 0.6) + img(uv + vec2(-r1.x, r1.y) * 2.2, 0.6));
-  vec3 base = img(uv, 0.0);
-  float body = smoothstep(0.03, 0.14, lum(base));        // where there is cloud, not empty sky
-  col += ((base - ring) * 0.45 + (base - ring2) * 0.3) * body * (1.0 - 0.6 * uBlur);
+  float lc = lum(base);
+  float body = smoothstep(0.03, 0.14, lc);               // where there is cloud, not empty sky
+  if (body > 0.001) {
+    vec2 r1 = tp * (0.9 + 0.35 * mag);
+    vec3 ring = 0.25 * (img(uv + vec2(r1.x, 0.0), 0.0) + img(uv - vec2(r1.x, 0.0), 0.0) +
+                        img(uv + vec2(0.0, r1.y), 0.0) + img(uv - vec2(0.0, r1.y), 0.0));
+    vec3 ring2 = 0.25 * (img(uv + r1 * 2.2, 0.6) + img(uv - r1 * 2.2, 0.6) +
+                         img(uv + vec2(r1.x, -r1.y) * 2.2, 0.6) + img(uv + vec2(-r1.x, r1.y) * 2.2, 0.6));
+    col += ((base - ring) * 0.45 + (base - ring2) * 0.3) * body * (1.0 - 0.6 * uBlur);
 
-  // fine grain in the dust: filaments a few screen pixels wide, following the cloud's own light,
-  // so a close look finds texture rather than a smear
-  vec2 gq = uv * uImgPx / 1.6;
-  float fil = fbm(gq * vec2(1.0, 2.3) + fbm(gq * 0.35) * 2.0) - 0.5;
-  float grain = noise(uv * uRect.zw / 1.3) - 0.5;
-  col *= 1.0 + (fil * 0.16 + grain * 0.05) * body * smoothstep(0.25, 0.6, d) * smoothstep(1.2, 2.5, mag);
-  col = max(col, 0.0);
+    // fine grain in the dust: filaments a few screen pixels wide, following the cloud's own light,
+    // so a close look finds texture rather than a smear (skipped when zoomed out)
+    if (mag > 1.2 && d > 0.25) {
+      vec2 gq = uv * uImgPx / 1.6;
+      float fil = fbm(gq * vec2(1.0, 2.3) + fbm(gq * 0.35) * 2.0) - 0.5;
+      float grain = noise(uv * uRect.zw / 1.3) - 0.5;
+      col *= 1.0 + (fil * 0.16 + grain * 0.05) * body * smoothstep(0.25, 0.6, d) * smoothstep(1.2, 2.5, mag);
+    }
+    col = max(col, 0.0);
+  }
 
-  // stars twinkle: points brighter than the ring round them
-  float lc = lum(img(uv, 0.0));
-  float lr = 0.25 * (lum(img(uv + vec2(2.5, 0.0) * tp, 0.0)) + lum(img(uv - vec2(2.5, 0.0) * tp, 0.0)) +
-                     lum(img(uv + vec2(0.0, 2.5) * tp, 0.0)) + lum(img(uv - vec2(0.0, 2.5) * tp, 0.0)));
-  float star = smoothstep(0.1, 0.32, lc - lr) * smoothstep(0.45, 0.85, lc) * (1.0 - 0.6 * smoothstep(0.5, 0.9, d));
-  vec2 cell = floor(uv * uImgPx / 4.0);
-  float tw = sin(t * (0.8 + 2.2 * hash(cell)) + 6.2831 * hash(cell + 3.7));
-  col *= 1.0 + star * tw * 0.25 * uLife;
+  // stars twinkle: points brighter than the ring round them (skipped on dim pixels where smoothstep == 0)
+  if (uLife > 0.001 && lc > 0.45) {
+    float lr = 0.25 * (lum(img(uv + vec2(2.5, 0.0) * tp, 0.0)) + lum(img(uv - vec2(2.5, 0.0) * tp, 0.0)) +
+                       lum(img(uv + vec2(0.0, 2.5) * tp, 0.0)) + lum(img(uv - vec2(0.0, 2.5) * tp, 0.0)));
+    float star = smoothstep(0.1, 0.32, lc - lr) * smoothstep(0.45, 0.85, lc) * (1.0 - 0.6 * smoothstep(0.5, 0.9, d));
+    vec2 cell = floor(uv * uImgPx / 4.0);
+    float tw = sin(t * (0.8 + 2.2 * hash(cell)) + 6.2831 * hash(cell + 3.7));
+    col *= 1.0 + star * tw * 0.25 * uLife;
+  }
 
   // a few crisp stars of our own over the dark sky, scattered sparsely as in the picture:
   // at most one per (large) cell, and only in a few cells, each a point a pixel or two across on screen
@@ -143,13 +152,14 @@ void main() {
     col += tint * pt * (1.0 - smoothstep(0.3, 0.7, d)) * 0.85;
   }
 
-  // the red knots where stars are forming breathe
-  float glow = texture(uMap, mir(uv)).g;
-  col += vec3(1.0, 0.3, 0.24) * glow * (0.12 + 0.12 * sin(t * 0.7 + uv.y * 40.0)) * uLife;
+  if (uLife > 0.001) {
+    // the red knots where stars are forming breathe
+    col += vec3(1.0, 0.3, 0.24) * mapRG.g * (0.12 + 0.12 * sin(t * 0.7 + uv.y * 40.0)) * uLife;
 
-  // the far haze drifts
-  float hz = fbm(uv * 3.0 + vec2(t * 0.004, -t * 0.007));
-  col += vec3(0.08, 0.32, 0.38) * (hz - 0.45) * 0.07 * (1.0 - d) * uLife;
+    // the far haze drifts
+    float hz = fbm(uv * 3.0 + vec2(t * 0.004, -t * 0.007));
+    col += vec3(0.08, 0.32, 0.38) * (hz - 0.45) * 0.07 * (1.0 - d) * uLife;
+  }
 
   // beyond the image the sky carries on: tiles (mirrored, so seamless) of a pillar-free patch of the image's
   // own starfield, its top-left corner, blended in across the edge and a little darker further out
@@ -163,8 +173,10 @@ void main() {
     // it is far sky: it shifts with the far layer, so it moves with the mouse like the rest
     vec2 skyUV = sp + mir((uv0 - sh - sp) / sz) * sz;
     vec3 sky = texture(uImg, skyUV, uBlur).rgb;
-    float hz2 = fbm(skyUV * 3.0 + vec2(t * 0.004, -t * 0.007));
-    sky += vec3(0.08, 0.32, 0.38) * (hz2 - 0.45) * 0.07 * uLife;
+    if (uLife > 0.001) {
+      float hz2 = fbm(skyUV * 3.0 + vec2(t * 0.004, -t * 0.007));
+      sky += vec3(0.08, 0.32, 0.38) * (hz2 - 0.45) * 0.07 * uLife;
+    }
     col = mix(col, sky, smoothstep(-0.07, 0.09, edgeX));
     col *= mix(1.0, 0.66, smoothstep(0.0, 0.5, outside));
   }
@@ -203,8 +215,9 @@ export class LivingPillars {
   private gl: WebGL2RenderingContext;
   private prog: WebGLProgram;
   private u: Record<string, WebGLUniformLocation | null> = {};
+  private textures: [WebGLTexture | null, WebGLTexture | null] = [null, null];
   private imgPx: [number, number] = [1, 1];
-  private view: View = { rect: { x: 0, y: 0, w: 1, h: 1 }, par: [0, 0], dim: 0, skyDim: 0, blur: 0, life: 1, edge: 0.02 };
+  private view: View = { rect: { x: 0, y: 0, w: 1, h: 1 }, par: [0, 0], dim: 0, skyDim: 0, blur: 0, life: 1 };
   private scale = 1;
 
   private constructor(
@@ -219,7 +232,7 @@ export class LivingPillars {
     gl.linkProgram(p);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) ?? 'link');
     this.prog = p;
-    for (const n of ['uImg', 'uMap', 'uRes', 'uRect', 'uPar', 'uImgPx', 'uTime', 'uDim', 'uSky', 'uBlur', 'uLife', 'uEdge']) this.u[n] = gl.getUniformLocation(p, n);
+    for (const n of ['uImg', 'uMap', 'uRes', 'uRect', 'uPar', 'uImgPx', 'uTime', 'uDim', 'uSky', 'uBlur', 'uLife']) this.u[n] = gl.getUniformLocation(p, n);
     const buf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -244,9 +257,12 @@ export class LivingPillars {
     }
   }
 
-  private texture(unit: number, im: HTMLImageElement, mips: boolean) {
+  private texture(unit: 0 | 1, im: HTMLImageElement, mips: boolean) {
     const gl = this.gl;
+    const prev = this.textures[unit];
+    if (prev) gl.deleteTexture(prev);
     const t = gl.createTexture();
+    this.textures[unit] = t;
     gl.activeTexture(gl.TEXTURE0 + unit);
     gl.bindTexture(gl.TEXTURE_2D, t);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im);
@@ -259,8 +275,13 @@ export class LivingPillars {
 
   /** Swap in a sharper copy of the photo (on large, sharp screens). */
   replacePhoto(im: HTMLImageElement) {
+    if (this.gl.isContextLost()) return;
     this.texture(0, im, true);
     this.imgPx = [im.naturalWidth, im.naturalHeight];
+  }
+
+  isContextLost() {
+    return this.gl.isContextLost();
   }
 
   /** Render resolution: fewer pixels where the sky is dim and soft anyway. */
@@ -278,6 +299,7 @@ export class LivingPillars {
 
   draw(time: number) {
     const gl = this.gl;
+    if (gl.isContextLost()) return;
     const c = this.canvas;
     const cw = c.clientWidth;
     const ch = c.clientHeight;
@@ -302,7 +324,6 @@ export class LivingPillars {
     gl.uniform1f(this.u.uSky, v.skyDim);
     gl.uniform1f(this.u.uBlur, v.blur);
     gl.uniform1f(this.u.uLife, v.life);
-    gl.uniform1f(this.u.uEdge, Math.max(0.001, v.edge));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 }

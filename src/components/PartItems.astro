@@ -40,7 +40,7 @@ const authorParts = (authors: string) => authors.split(profile.name).flatMap((pa
                 {s.image && (
                   <figure class="sitem__fig">
                     <a href={s.image.src} target="_blank" rel="noopener" title="Open the full-size figure">
-                      <img src={s.image.src} alt={s.image.alt} decoding="async" />
+                      <img src={s.image.src} alt={s.image.alt} loading="lazy" decoding="async" fetchpriority="low" />
                     </a>
                   </figure>
                 )}
@@ -58,14 +58,22 @@ const authorParts = (authors: string) => authors.split(profile.name).flatMap((pa
                     ))}
                   </p>
                 )}
-                {s.links && s.links.length > 0 && (
+                {((s.links && s.links.length > 0) || s.bibtex) && (
                   <p class="sitem__links">
-                    {s.links.map((l) => (
-                      <a class="btn" href={l.href} rel={l.external ? 'noopener' : undefined}>
-                        {l.label}
-                        {l.external && !l.href.startsWith('mailto:') ? ' ↗' : ' →'}
-                      </a>
-                    ))}
+                    {s.links?.map((l) => {
+                      const web = /^https?:/.test(l.href);
+                      return (
+                        <a class="btn" href={l.href} target={web ? '_blank' : undefined} rel={web ? 'noopener noreferrer' : undefined}>
+                          {l.label}
+                          {web ? ' ↗' : ' →'}
+                        </a>
+                      );
+                    })}
+                    {s.bibtex && (
+                      <button type="button" class="btn" data-copy={s.bibtex} data-copy-label="BibTeX">
+                        BibTeX
+                      </button>
+                    )}
                   </p>
                 )}
               </article>

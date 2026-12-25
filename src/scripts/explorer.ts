@@ -21,6 +21,7 @@ interface Lay {
 }
 interface Part {
   id: string;
+  name?: string;
   spot: [number, number];
   wide: Lay;
   tall: Lay;
@@ -44,6 +45,7 @@ const FLY_OUT = 900;
 declare global {
   interface Window {
     __oqView?: ViewRect;
+    __oqSharpen?: boolean;
   }
 }
 
@@ -72,7 +74,45 @@ export function initExplorer(root: HTMLElement) {
   const partOfStar = new Map<string, string>();
   groups.forEach((g, id) => g.querySelectorAll<SVGAElement>('[data-star]').forEach((a) => partOfStar.set(a.dataset.star!, id)));
   const home = root.dataset.home === '1';
+  const initialFocus = root.dataset.focus ?? '';
   const profilePart = root.dataset.profilePart ?? '';
+  const baseTitle = document.title;
+  const siteName = root.dataset.siteName || baseTitle;
+  const entriesRoot = root.querySelector<HTMLTemplateElement>('template[data-entries]')?.content ?? root;
+  const starNames = new Map<string, string>();
+  entriesRoot.querySelectorAll<HTMLElement>('[data-entry]').forEach((el) => {
+    const id = el.dataset.entry;
+    const name = el.querySelector('.sitem__name')?.textContent?.trim();
+    if (id && name) starNames.set(id, name);
+  });
+
+  type HistoryMode = 'push' | 'replace' | 'none';
+  function setHash(hash: string, mode: HistoryMode, state?: { oqStep: 'part' | 'star'; part?: string; star?: string }) {
+    if (mode === 'none') return;
+    const nextUrl = `${location.pathname}${location.search}${hash}`;
+    const curUrl = `${location.pathname}${location.search}${location.hash}`;
+    if (nextUrl === curUrl) return;
+    if (mode === 'push') history.pushState(state ?? null, '', nextUrl);
+    else history.replaceState(null, '', nextUrl);
+  }
+
+  function syncTitle() {
+    if (selected && selected !== 'profile') {
+      const sName = starNames.get(selected);
+      if (sName) {
+        document.title = `${sName} · ${siteName}`;
+        return;
+      }
+    }
+    if (current) {
+      const pName = byId.get(current)?.name;
+      if (pName) {
+        document.title = `${pName} · ${siteName}`;
+        return;
+      }
+    }
+    document.title = baseTitle;
+  }
 
   root.classList.add('is-live');
 
@@ -109,6 +149,7 @@ export function initExplorer(root: HTMLElement) {
   function apply() {
     const rr = root.getBoundingClientRect();
     window.__oqView = { x: rr.left + w / 2 - cam.cx * cam.s, y: rr.top + h / 2 - cam.cy * cam.s, w: W * cam.s, h: H * cam.s };
+    dispatchEvent(new CustomEvent('oq:view'));
     const sh = shape();
 
     for (const p of parts) {
@@ -197,6 +238,7 @@ export function initExplorer(root: HTMLElement) {
     // on a large, sharp screen, the full-size copy of the photo
     if (!sharp && W * cam.s * (devicePixelRatio || 1) > 1900) {
       sharp = true;
+      window.__oqSharpen = true;
       dispatchEvent(new CustomEvent('pillars:sharpen'));
       if (!html.classList.contains('has-gl')) still.src = '/sky/pillars-max.webp';
     }
@@ -254,7 +296,7 @@ export function initExplorer(root: HTMLElement) {
 
   /* ── opening a part ── */
   /** Open a part: fly in to it, then its stars unfold. `now` skips the flight (a page opened on a part). */
-  function openPart(id: string, now = false) {
+  function openPart(id: string, now = false, hist: HistoryMode = 'push') {
     if (!byId.has(id)) return;
     const was = current;
     current = id;
@@ -262,8 +304,11 @@ export function initExplorer(root: HTMLElement) {
     markers.forEach((a, mid) => a.classList.toggle('is-current', mid === id));
     opens.forEach((o, oid) => (o.hidden = oid !== id));
     groups.forEach((g, gid) => g.querySelectorAll('[data-star]').forEach((a) => a.setAttribute('tabindex', gid === id ? '0' : '-1')));
-    if (was !== id) closeCard();
-    if (home) history.replaceState(null, '', `${location.pathname}${location.search}#${id}`);
+    if (was !== id) closeCard('none', false);
+    if (home) setHash(`#${id}`, hist, { oqStep: 'part', part: id });
+    else if (id !== initialFocus) setHash(`#${id}`, hist, { oqStep: 'part', part: id });
+    else setHash('', hist);
+    syncTitle();
     if (was === id && groups.get(id)?.classList.contains('is-open')) return;
     // the stars come out once the camera is there
     groups.forEach((g) => g.classList.remove('is-open'));
@@ -274,18 +319,20 @@ export function initExplorer(root: HTMLElement) {
     });
   }
 
-  function closePart() {
+  function closePart(hist: HistoryMode = 'replace', restoreFocus = true) {
     if (!current) return;
     const last = current;
     current = null;
-    closeCard();
+    closeCard('none', false);
     root.classList.remove('is-open');
     groups.forEach((g) => g.classList.remove('is-open'));
+    groups.forEach((g) => g.querySelectorAll('[data-star]').forEach((a) => a.setAttribute('tabindex', '-1')));
     markers.forEach((a) => a.classList.remove('is-current'));
     opens.forEach((o) => (o.hidden = true));
-    if (home) history.replaceState(null, '', location.pathname + location.search);
+    if (home) setHash('', hist);
+    syncTitle();
     flyTo(ov, FLY_OUT);
-    markers.get(last)?.focus({ preventScroll: true });
+    if (restoreFocus) markers.get(last)?.focus({ preventScroll: true });
   }
 
   /* ── a star's card ── */
@@ -323,48 +370,63 @@ export function initExplorer(root: HTMLElement) {
     card.style.left = `${x.toFixed(0)}px`;
     card.style.top = `${y.toFixed(0)}px`;
   }
-  function select(id: string) {
+  function select(id: string, hist: HistoryMode = 'push') {
     const part = partOfStar.get(id);
-    const entry = document.querySelector<HTMLElement>(`[data-entry="${CSS.escape(id)}"]`);
+    const entry = entriesRoot.querySelector<HTMLElement>(`[data-entry="${CSS.escape(id)}"]`);
     if (!part || !entry) return;
-    if (current !== part) openPart(part);
+    if (current !== part) openPart(part, false, 'none');
     selected = id;
     card.classList.remove('is-profile');
     root.querySelectorAll('[data-star]').forEach((a) => a.classList.toggle('is-selected', (a as HTMLElement).dataset.star === id));
     cardBody.replaceChildren(entry.cloneNode(true));
     card.style.setProperty('--c', getComputedStyle(groups.get(part)!).getPropertyValue('--c'));
+    card.setAttribute('aria-label', starNames.get(id) ?? 'Details');
     card.hidden = false;
     placeCard();
+    card.focus({ preventScroll: true });
     // the figure may still be loading: place it again once the card has its full height
     cardBody.querySelectorAll('img').forEach((img) => img.complete || img.addEventListener('load', placeCard, { once: true }));
-    history.replaceState(null, '', `${location.pathname}${location.search}#s-${id}`);
+    setHash(`#s-${id}`, hist, { oqStep: 'star', part, star: id });
+    syncTitle();
   }
   /** The profile part's one card: who I am, from src/data/profile.ts. */
   function showProfile() {
-    const entry = root.querySelector<HTMLElement>('[data-entry="profile"]');
+    const entry = entriesRoot.querySelector<HTMLElement>('[data-entry="profile"]');
     if (!entry || !current) return;
     selected = 'profile';
     // no star to sit beside: the profile card takes the middle of the screen
     card.classList.add('is-profile');
     cardBody.replaceChildren(entry.cloneNode(true));
     card.style.setProperty('--c', getComputedStyle(groups.get(current)!).getPropertyValue('--c'));
+    card.setAttribute('aria-label', siteName);
     card.hidden = false;
     placeCard();
+    card.focus({ preventScroll: true });
   }
   /** One step back: a star's card, then the open part (the profile card is the whole part, so both). */
   function back() {
-    if (selected && selected !== 'profile') closeCard();
-    else if (current) closePart();
+    if (selected && selected !== 'profile') {
+      if (history.state?.oqStep === 'star') history.back();
+      else closeCard('replace');
+    } else if (current) {
+      if (history.state?.oqStep === 'part') history.back();
+      else closePart('replace');
+    }
   }
-  function closeCard() {
+  function closeCard(hist: HistoryMode = 'replace', restoreFocus = true) {
     if (!selected) return;
     const last = root.querySelector<SVGAElement>(`[data-star="${CSS.escape(selected)}"]`);
     selected = null;
     root.querySelectorAll('[data-star]').forEach((a) => a.classList.remove('is-selected'));
     card.hidden = true;
     card.classList.remove('is-profile');
-    if (current && home) history.replaceState(null, '', `${location.pathname}${location.search}#${current}`);
-    last?.focus({ preventScroll: true });
+    if (current) {
+      if (home) setHash(`#${current}`, hist);
+      else if (current === initialFocus) setHash('', hist);
+      else setHash(`#${current}`, hist);
+    }
+    syncTitle();
+    if (restoreFocus) last?.focus({ preventScroll: true });
   }
   root.querySelector('[data-close]')?.addEventListener('click', back);
   card.addEventListener('click', (ev) => {
@@ -400,9 +462,41 @@ export function initExplorer(root: HTMLElement) {
     if (ev.key === 'Escape') back();
   });
 
+  /* ── browser history & back-to-pillars link ── */
+  function syncFromHash() {
+    const hVal = decodeURIComponent(location.hash.slice(1));
+    const starId = hVal.replace(/^[si]-/, '');
+    if (partOfStar.has(starId) && /^[si]-/.test(hVal)) {
+      if (selected !== starId) select(starId, 'none');
+      return;
+    }
+    if (byId.has(hVal)) {
+      if (selected && selected !== 'profile') closeCard('none');
+      if (current !== hVal) openPart(hVal, false, 'none');
+      return;
+    }
+    // Non-sky hashes (e.g. #about, #ov-research) belong to the second screen: leave them alone
+    if (hVal) return;
+    if (initialFocus) {
+      if (selected && selected !== 'profile') closeCard('none');
+      if (current !== initialFocus) openPart(initialFocus, false, 'none');
+    } else if (current) {
+      closePart('none');
+    }
+  }
+  addEventListener('popstate', syncFromHash);
+
+  document.querySelector<HTMLAnchorElement>('[data-back-top]')?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    if (current) closePart('replace', false);
+    else setHash('', 'replace');
+    window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
+  });
+
   /* ── the window ── */
   // the home page scrolls on to its second screen: the sky's pillars (placed from __oqView) move up with it
   let scrollQueued = false;
+  let wasOffscreen = false;
   addEventListener(
     'scroll',
     () => {
@@ -410,6 +504,9 @@ export function initExplorer(root: HTMLElement) {
       scrollQueued = true;
       requestAnimationFrame(() => {
         scrollQueued = false;
+        const off = root.getBoundingClientRect().bottom < -200;
+        if (off && wasOffscreen) return;
+        wasOffscreen = off;
         apply();
       });
     },
@@ -430,11 +527,11 @@ export function initExplorer(root: HTMLElement) {
   const hash = decodeURIComponent(location.hash.slice(1));
   const star = hash.replace(/^[si]-/, '');
   if (partOfStar.has(star) && /^[si]-/.test(hash)) {
-    openPart(partOfStar.get(star)!, true);
-    requestAnimationFrame(() => select(star));
+    openPart(partOfStar.get(star)!, true, 'none');
+    requestAnimationFrame(() => select(star, 'none'));
     scrollTo(0, 0);
-  } else if (root.dataset.focus || byId.has(hash)) {
-    openPart(root.dataset.focus || hash, true);
+  } else if (initialFocus || byId.has(hash)) {
+    openPart(initialFocus || hash, true, 'none');
   } else apply();
 
   if (html.classList.contains('sky-intro')) {

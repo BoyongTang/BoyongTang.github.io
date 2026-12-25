@@ -189,6 +189,12 @@ p {
   color: var(--space-950);
 }
 
+.btn[data-copied='1'] {
+  --b: var(--selection-gold);
+  color: var(--selection-gold);
+  background: rgb(233 193 143 / 0.12);
+}
+
 /* ── site header ─────────────────────────────────────────── */
 
 .site-header {

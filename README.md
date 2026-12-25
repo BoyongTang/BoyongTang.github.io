@@ -17,12 +17,13 @@ places on the pillars are the parts of me:
 | News | 动态 | what is new, as a timeline |
 
 Choosing a part flies in to it and unfolds its stars (Intro opens the profile card instead); choosing a star
-opens its card beside it; a click anywhere else, or Escape, steps back. Each part also has its own address
-(`/sky/<part>/`), one screen that opens on it; without JavaScript that page lists the part's content.
+opens its card beside it; a click anywhere else, Escape, or the browser Back button steps back. Each part
+also has its own address (`/sky/<part>/`), one screen that opens on it; without JavaScript that page lists
+the part's content.
 
 Scrolling down the home page leads to a **second screen**: the same content as a plain academic page, with
-the profile card staying in view on the left and a section per part on the right (About, News, Research,
-Honors & Awards, Works, Contact), newest first.
+the profile card and section quick-nav staying in view on the left and a section per part on the right
+(About, News, Research, Honors & Awards, Works, Contact), newest first.
 
 ## 维护指南 (Maintenance)
 
@@ -52,9 +53,10 @@ Honors & Awards, Works, Contact), newest first.
   kind: 'Research Paper',         // 星星下面的小字
   note: 'Under Review',           // 状态：卡片里显示成小标签
   title: 'KolTa: A Physics-Informed …',            // 完整标题
-  authors: 'Boyong Tang, Tao Wang, Lei Yang',      // 自己的名字自动加粗
+  authors: 'Boyong Tang, Lei Yang, Tao Wang',      // 自己的名字自动加粗
   image: { src: '/research/kolta-predictor.svg', alt: '这张图画的是什么' },
   text: '一两句话：解决什么问题，效果多好。',
+  bibtex: `@misc{...}`,           // 可选：提供 BibTeX 后自动显示一键复制按钮
   links: [
     { label: 'arXiv', href: 'https://arxiv.org/abs/…' },
     { label: 'Code', href: 'https://github.com/…' },
@@ -63,7 +65,8 @@ Honors & Awards, Works, Contact), newest first.
 },
 ```
 
-- **论文被录用：** 把 `note` 改成会议或期刊名，如 `'ICML 2026'`。
+- **论文被录用：** 把 `note` 改成会议或期刊名，如 `'ICML 2026'`，同时更新 `bibtex`。
+- **一键复制 BibTeX：** 填了 `bibtex` 字段后，星图卡片和第二屏论文卡片都会自动出现 `BibTeX` 复制按钮；所有 `https://` 外链统一在新标签页打开。
 - **新开一个方向：** 在 `research` 里加一条新链（文件里有一段注释掉的 XAI 示例），`chain` 写英文名，`zh` 写中文名。
 - **在某篇论文基础上的新工作：** 加 `from: '那篇的 name'`，会从那颗星分出一条支线。名字对不上时构建会停下，并说明是哪一条。
 
@@ -73,7 +76,7 @@ Honors & Awards, Works, Contact), newest first.
 
 ### Contact：联系方式
 
-每一项是 `name` 加 `link`。邮箱链接要以 `mailto:` 开头，如 `'mailto:you@example.com'`。
+每一项是 `name` 加 `link`。邮箱链接要以 `mailto:` 开头，如 `'mailto:you@example.com'`；第二屏会自动在邮箱按钮旁附带一键 `Copy` 按钮，方便不拉起邮件客户端直接复制地址。
 
 > **换邮箱时改两处：** `stars.ts` 的 `contact`，以及 `profile.ts` 里的 `email` / `generalEmail`（个人卡片的按钮）。
 
@@ -95,7 +98,7 @@ Honors & Awards, Works, Contact), newest first.
 { name: 'KolTa preprint', kind: 'Preprint', note: 'Nov 2026', text: '一两句话说发生了什么。', links: [{ label: 'arXiv', href: '…' }], bright: true },
 ```
 
-`note` 写日期（如 `'Nov 2026'`），`kind` 写类别（Preprint、Award、Talk…）。最新、最重要的那条可以加 `bright: true`，旧的那条去掉 `bright`。消息太多时可以删掉最早的几条。
+`note` 写日期（如 `'Nov 2026'`），`kind` 写类别（Preprint、Award、Talk…）。`name` 会直接显示在星图上，尽量写简短（如 `'SCU Scholarship'`），完整名称可以放在 `title` 字段里（第二屏和卡片会优先显示 `title`）。最新、最重要的那条可以加 `bright: true`，旧的那条去掉 `bright`。消息太多时可以删掉最早的几条。
 
 ### Intro：个人介绍
 
@@ -105,10 +108,11 @@ Honors & Awards, Works, Contact), newest first.
 
 由 [`src/components/Overview.astro`](src/components/Overview.astro) 自动生成，平时不用改它：
 
-- **左边卡片：** 名字、身份、学校、`interests` 标签、邮箱 / GitHub / CV 按钮，来自 `profile.ts`。往下滑时一直停在左边；手机上在最上面。
+- **左边固定栏：** 上方是个人卡片（名字、身份、学校、`interests` 标签、邮箱 / Google Scholar / GitHub / CV 按钮，来自 `profile.ts`），下方是快捷分段导航（桌面端随滚动自动高亮当前板块，手机端自动排成顶部横向标签栏）。
 - **右边板块，从上到下：** About（`bio`）→ News → Research → Honors & Awards → Works → Contact。
 - **排序：** News、Research、Works 新的在上（在 `stars.ts` 里照旧从旧到新写，第二屏会自动倒过来）；Honors 按 `note` 里的年份从新到旧，同一年保持你写的顺序。
-- **怎么显示：** News 和 Honors 是「日期 + 一行」；Research 和 Works 是卡片，有 `image` 的配图放左边，点图看大图；Contact 是按钮；没有内容的板块显示「Uncharted · 待探索」。
+- **怎么显示：** News 和 Honors 是「日期 + 一行」；Research 和 Works 是卡片，有 `image` 的配图放左边（点图看大图），填了 `bibtex` 会显示一键复制 `BibTeX` 按钮；Contact 的邮箱按钮自动附带一键 `Copy`；没有内容的板块显示「Uncharted · 待探索」。
+- **底部栏：** 左侧 `↑ Back to the pillars` 会平滑回到顶部并收起第一屏已展开的板块，右侧 `Reduce motion` 按钮可随时开关全站动效。
 - **想调板块顺序或标题：** 改 `Overview.astro` 里的 `sections` 列表。
 
 ### 动效（闪光与流动）
@@ -119,16 +123,17 @@ Honors & Awards, Works, Contact), newest first.
 | --- | --- | --- |
 | 名字上划过的流光 | [`Explorer.astro`](src/components/Explorer.astro) 的 `.ex__cap--home .ex__name` 和 `@keyframes ex-glint` | `animation` 里的 `7s` 是多久划一次，`3.2s` 是打开页面后多久开始；渐变里的 `#ffe2b8` 是流光的颜色 |
 | 流星 | [`Explorer.astro`](src/components/Explorer.astro) 里两行 `<span class="ex__meteor" …>` | 每行的 `style`：`--mx` / `--my` 起点位置，`--ma` 角度，`--mt` 多久出现一次，`--md` 第一次等多久。想多一颗就复制一行，想少就删一行 |
-| 星星卡片升起 | [`Explorer.astro`](src/components/Explorer.astro) 的 `@keyframes ex-card-in` | `.ex__card` 的 `animation: … 360ms` |
+| 星星卡片 / Intro 卡片升起 | [`Explorer.astro`](src/components/Explorer.astro) 的 `@keyframes ex-card-in` 与 `@keyframes ex-profile-in` | 普通星星卡片 `.ex__card` 用 `ex-card-in`（`360ms`）；居中 Intro 卡片 `.ex__card.is-profile` 用 `ex-profile-in`（`450ms`），两者不要共用同名 keyframes |
 | 第二屏内容滑入 | [`Overview.astro`](src/components/Overview.astro) 里的 `<script>`，样式是 `.ov .rv` / `.ov .rv.is-in` | 滑入多远：`translateY(18px)`；多快：`700ms` / `800ms`；同时出现的几项前后错开：脚本里的 `70`（毫秒） |
-| 标题下流动的光、标题前闪烁的小星 | [`Overview.astro`](src/components/Overview.astro) 的 `.ov__head::after`（`ov-flow`）和 `.ov__head::before`（`ov-twinkle`） | `7s` / `3.6s` 是一圈的时间 |
+| 标题下流动的光、标题前闪烁的小星 | [`Overview.astro`](src/components/Overview.astro) 的 `.ov__head::after`（`ov-flow`）和 `.ov__head::before`（`ov-twinkle`） | 均采用纯 GPU 合成层 `transform`/`opacity` 动画，`7s` / `3.6s` 是一圈的时间 |
 | 卡片上跟着鼠标的光斑、悬停时变亮的边 | [`Overview.astro`](src/components/Overview.astro) 的 `.ov__card::before, .ov__paper::before` 和 `:hover` 规则 | 光斑强弱：`var(--c) 28%`；大小：`340px` |
 | 头像外绕圈的光点 | [`Overview.astro`](src/components/Overview.astro) 的 `.ov__mark::before`（`ov-orbit`） | `7s` 是一圈的时间 |
 | 按钮和链接标签上的流光 | [`global.css`](src/styles/global.css) 的 `.btn::after`；链接标签是 `Overview.astro` 的 `.ov__chips a:hover` | `750ms` 是划过的时间 |
 
 - **颜色跟着板块走：** 第二屏的动效都用 `var(--c)`，也就是该板块在 [`src/data/facets.ts`](src/data/facets.ts) 里的颜色。改了板块颜色，动效颜色自动跟着变。
+- **省电机制：** 首页往下滑离开第一屏进入第二屏后，或切到后台标签页 / 开启减少动态效果时，WebGL 星空循环会自动暂停；滚回顶部前自动恢复。
 - **关掉某一个：** 把对应的 `animation: …` 那一行删掉或注释掉即可，其他不受影响。
-- **「减少动态效果」：** 系统开了这个设置（或在 404 页的页脚点了 Reduce motion）时，以上动效全部自动停下，内容照常显示。所以**新加动画时，一定写在这两层里面**，照着现有的抄：
+- **「减少动态效果」：** 系统开了这个设置（或在首页第二屏底部 / 404 页的页脚点了 Reduce motion）时，以上动效全部自动停下，内容照常显示。所以**新加动画时，一定写在这两层里面**，照着现有的抄：
 
   ```css
   @media (prefers-reduced-motion: no-preference) {
@@ -167,28 +172,38 @@ npm run og       # 重画链接预览图 public/og.png（改了名字或身份�
 - **`name` 在同一部分里不要重复**，`from` 要和前面某颗星的 `name` 一字不差。
 - **只放真实内容：** 没有的栏目就空着，网站会自动隐藏或显示「待探索」。
 - **`.btn` 带 `overflow: hidden`**（流光要靠它裁掉）。以后想给按钮加伸到外面的东西（角标、外发光），要加在按钮外面一层，否则会被裁掉。
-- **改完动效，手机宽度也看一眼：** 在浏览器里把窗口拉窄，或用开发者工具的手机模式，确认第二屏的内容都滑出来了。
+- **新加 `@keyframes` 不要重名：** 构建压缩时同名 keyframes 只会保留后一个（例如普通卡片用 `ex-card-in`，居中卡片用 `ex-profile-in`）。
+- **改了 `public/favicon.svg` 图标时：** 顺手把 `public/apple-touch-icon.png`（180×180）也同步重导出一份，供 iOS/Safari 书签与主屏图标使用。
+- **改完动效，手机宽度也看一眼：** 在浏览器里把窗口拉窄，或用开发者工具的手机模式，确认星图标签、卡片抽屉和第二屏的内容都正常显示。
 
 ### 其他
 
-- 每个部分的名字、颜色、一句话说明：[`src/data/facets.ts`](src/data/facets.ts)。第二屏板块标题前的小圆点也用这个颜色。
+- 每个部分的名字、颜色、一句话说明：[`src/data/facets.ts`](src/data/facets.ts)。第二屏板块标题前的小圆点与侧边导航圆点也用这个颜色。
 - 每个部分在图上的位置、天空明暗：[`src/data/pillars.ts`](src/data/pillars.ts)。
+- **SEO 与结构化数据（自动生成）：** [`src/layouts/Base.astro`](src/layouts/Base.astro) 会自动从 `profile.ts` 和 `stars.ts` 生成 Schema.org JSON-LD（`Person`、`WebSite` 与 `ScholarlyArticle`）；[`src/pages/sitemap.xml.ts`](src/pages/sitemap.xml.ts) 自动生成 `/sitemap.xml`，并由 [`public/robots.txt`](public/robots.txt) 引用，平时更新数据无需手动维护。
 
 ## How it is built
 
 - [Astro](https://astro.build), all static: every page is plain HTML at build time.
 - The living sky behind every page is WebGL 2 ([`src/scripts/pillars-gl.ts`](src/scripts/pillars-gl.ts)).
   A depth mask separates the pillars from the sky, giving parallax with the mouse, drifting gas, twinkling
-  stars, and a darker sky round full-colour pillars. Without WebGL a still copy of the picture stands in.
-- The pillars screen: [`src/components/Explorer.astro`](src/components/Explorer.astro) (markup and styles) and
-  [`src/scripts/explorer.ts`](src/scripts/explorer.ts) (the camera, flying in to a part, the cards; on the
-  home page it also keeps the sky's pillars in step as the page scrolls).
+  stars, and a darker sky round full-colour pillars. Rendering pauses when scrolled past the first screen,
+  hidden, or in reduced-motion mode, and falls back gracefully on WebGL context loss. Without WebGL a still
+  copy of the picture stands in.
+- The pillars screen: [`src/components/Explorer.astro`](src/components/Explorer.astro) (markup, styles, and
+  an inert `<template data-entries>` store for card content) and [`src/scripts/explorer.ts`](src/scripts/explorer.ts)
+  (camera flights, browser `pushState`/`popstate` history, focus management, cards, and keeping the sky's
+  pillars in step on scroll).
 - The home page's second screen: [`src/components/Overview.astro`](src/components/Overview.astro), built
-  from the same data. Only the home page scrolls (`scrolls` on [`src/layouts/Base.astro`](src/layouts/Base.astro)).
+  from the same data with a sticky section quick-nav, one-click BibTeX and email copy, and a Reduce motion
+  toggle in the footer. Only the home page scrolls (`scrolls` on [`src/layouts/Base.astro`](src/layouts/Base.astro)).
   Which part is the profile card: `PROFILE_PART` in [`src/data/facets.ts`](src/data/facets.ts).
 - Star layout, at build time: [`src/lib/sky.ts`](src/lib/sky.ts). Where the picture sits on a screen:
-  [`src/lib/pillars-fit.ts`](src/lib/pillars-fit.ts). The sky's mouse parallax and dimming:
+  [`src/lib/pillars-fit.ts`](src/lib/pillars-fit.ts). The sky's mouse parallax, dimming, and off-screen pause:
   [`src/scripts/backdrop.ts`](src/scripts/backdrop.ts).
+- Performance & SEO: responsive `fetchpriority="high"` preloads for the hero sky textures, palette-quantized
+  `public/og.png` (`npm run og`), `public/apple-touch-icon.png`, Schema.org JSON-LD (`Person` and
+  `ScholarlyArticle`), `src/pages/sitemap.xml.ts`, and `public/robots.txt`.
 - Small motion on both screens, all CSS plus one short script: a glint across the name, the odd meteor
   and a rising star card ([`Explorer.astro`](src/components/Explorer.astro)); on the second screen,
   content rising in as it scrolls into view, light running under each heading, cards lit where the pointer

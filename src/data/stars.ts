@@ -41,6 +41,7 @@ export interface StarInput {
   authors?: string;
   image?: { src: string; alt: string };
   text?: string;
+  bibtex?: string;
   link?: string;
   links?: { label: string; href: string }[];
   bright?: boolean;
@@ -76,6 +77,14 @@ export const stars: Record<StarPart, ChainInput[]> = {
             alt: 'Fig. 2. Three-stage predictor of KolTa, illustrated with three components in two roles',
           },
           text: 'Finds the top 5% of formulations under a fixed experiment budget, pairing a physics-constrained predictor with a physics-residual-calibrated acquisition rule (PRC-UCB). Ranks first or second on all four tasks and wins 75 of 78 paired comparisons.',
+          bibtex: `@misc{tang2026kolta,
+  title={KolTa: A Physics-Informed Active Learning Framework for Formulation Discovery with Limited Data},
+  author={Boyong Tang and Lei Yang and Tao Wang},
+  year={2026},
+  eprint={2611.06394},
+  archivePrefix={arXiv},
+  url={https://arxiv.org/abs/2611.06394}
+}`,
           links: [
             { label: 'arXiv', href: 'https://arxiv.org/abs/2611.06394' },
             // { label: 'Code', href: 'https://github.com/…' }, // add once the code is public
@@ -166,13 +175,14 @@ export const stars: Record<StarPart, ChainInput[]> = {
           text: 'Joined Prof. Tao Wang at Sichuan University as an undergraduate researcher.',
         },
         {
-          name: 'Third-class Comperhensive Scholarship',
+          name: 'SCU Scholarship',
           kind: 'Honor',
           note: 'Oct 2026',
-          text: 'Awarded the Third-class Comperhensive Scholarship at Sichuan University.',
+          title: 'Third-Class Comprehensive Scholarship',
+          text: 'Awarded the Third-Class Comprehensive Scholarship at Sichuan University.',
         },
         {
-          name: 'Merit Studenr',
+          name: 'Merit Student',
           kind: 'Honor',
           note: 'Oct 2026',
           text: 'Awarded the Merit Student Honor at Sichuan University.',
