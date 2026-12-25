@@ -9,6 +9,7 @@ import '../styles/global.css';
 import Backdrop, { type Sky } from '../components/Backdrop.astro';
 import { creditLine, PILLARS, spots } from '../data/pillars';
 import { profile } from '../data/profile';
+import { stars } from '../data/stars';
 
 interface Props {
   title?: string;
@@ -29,6 +30,54 @@ const initials = profile.name
   .join('')
   .toUpperCase();
 const canonical = new URL(Astro.url.pathname, Astro.site);
+const origin = (Astro.site?.toString() ?? 'https://boyongtang.github.io').replace(/\/$/, '');
+const personId = `${origin}/#person`;
+const sameAs = [profile.googleScholar, profile.github].filter(Boolean);
+const papers = stars.research.flatMap((c) => c.stars);
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Person',
+      '@id': personId,
+      name: profile.name,
+      url: `${origin}/`,
+      ...(profile.role && { jobTitle: profile.role }),
+      ...(profile.bio && { description: profile.bio }),
+      ...(profile.affiliation && {
+        affiliation: { '@type': 'CollegeOrUniversity', name: profile.affiliation },
+      }),
+      ...(profile.interests.length > 0 && { knowsAbout: profile.interests }),
+      ...(sameAs.length > 0 && { sameAs }),
+    },
+    {
+      '@type': 'WebSite',
+      '@id': `${origin}/#website`,
+      name: profile.name,
+      url: `${origin}/`,
+      author: { '@id': personId },
+    },
+    ...papers.map((p) => {
+      const links = [...(p.link ? [p.link] : []), ...(p.links?.map((l) => l.href) ?? [])].filter((u) => /^https?:/.test(u));
+      const authors = p.authors
+        ? p.authors.split(',').map((a) => {
+            const name = a.trim();
+            return name === profile.name ? { '@id': personId } : { '@type': 'Person', name };
+          })
+        : [{ '@id': personId }];
+      return {
+        '@type': 'ScholarlyArticle',
+        name: p.title ?? p.name,
+        headline: p.title ?? p.name,
+        author: authors,
+        ...(p.text && { description: p.text }),
+        ...(links[0] && { url: links[0] }),
+        ...(links.length > 1 && { sameAs: links.slice(1) }),
+        ...(p.image && { image: `${origin}${p.image.src}` }),
+      };
+    }),
+  ],
+};
 // a page of text floats over the pillars' red tip, dimmed
 const sky: Sky = Astro.props.sky ?? { mode: 'page', at: spots.intro };
 const year = new Date().getFullYear();
@@ -61,8 +110,11 @@ const year = new Date().getFullYear();
       fetchpriority="high"
     />
     <link rel="preload" as="image" href="/sky/pillars-maps.png" type="image/png" />
+    <meta name="author" content={profile.name} />
     <meta name="theme-color" content="#071320" />
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={profile.name} />
+    <meta property="og:locale" content="en_US" />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
@@ -71,6 +123,7 @@ const year = new Date().getFullYear();
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content={`${profile.name}, over the Pillars of Creation`} />
     <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, '\\u003c')} />
     <script is:inline>
       try {
         if (localStorage.getItem('oq.motion') === 'reduce') document.documentElement.dataset.motion = 'reduce';
@@ -140,6 +193,38 @@ const year = new Date().getFullYear();
           window.dispatchEvent(new CustomEvent('oq:motion'));
         });
       }
+
+      // One-click clipboard copy for BibTeX and email buttons (works in Overview and cloned Explorer cards)
+      document.addEventListener('click', async (ev) => {
+        const btn = (ev.target as Element | null)?.closest<HTMLButtonElement>('[data-copy]');
+        if (!btn) return;
+        const text = btn.dataset.copy;
+        if (!text) return;
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.append(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+        }
+        const base = btn.dataset.copyLabel ?? btn.textContent ?? 'Copy';
+        btn.textContent = 'Copied ✓';
+        btn.dataset.copied = '1';
+        const prev = Number(btn.dataset.copyTimer || 0);
+        if (prev) clearTimeout(prev);
+        btn.dataset.copyTimer = String(
+          window.setTimeout(() => {
+            btn.textContent = base;
+            delete btn.dataset.copied;
+            delete btn.dataset.copyTimer;
+          }, 2000),
+        );
+      });
     </script>
   </body>
 </html>

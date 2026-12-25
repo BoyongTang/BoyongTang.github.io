@@ -55,6 +55,7 @@ Honors & Awards, Works, Contact), newest first.
   authors: 'Boyong Tang, Tao Wang, Lei Yang',      // 自己的名字自动加粗
   image: { src: '/research/kolta-predictor.svg', alt: '这张图画的是什么' },
   text: '一两句话：解决什么问题，效果多好。',
+  bibtex: `@misc{...}`,           // 可选：提供 BibTeX 后自动显示一键复制按钮
   links: [
     { label: 'arXiv', href: 'https://arxiv.org/abs/…' },
     { label: 'Code', href: 'https://github.com/…' },
@@ -128,7 +129,7 @@ Honors & Awards, Works, Contact), newest first.
 
 - **颜色跟着板块走：** 第二屏的动效都用 `var(--c)`，也就是该板块在 [`src/data/facets.ts`](src/data/facets.ts) 里的颜色。改了板块颜色，动效颜色自动跟着变。
 - **关掉某一个：** 把对应的 `animation: …` 那一行删掉或注释掉即可，其他不受影响。
-- **「减少动态效果」：** 系统开了这个设置（或在 404 页的页脚点了 Reduce motion）时，以上动效全部自动停下，内容照常显示。所以**新加动画时，一定写在这两层里面**，照着现有的抄：
+- **「减少动态效果」：** 系统开了这个设置（或在首页第二屏底部 / 404 页的页脚点了 Reduce motion）时，以上动效全部自动停下，内容照常显示。所以**新加动画时，一定写在这两层里面**，照着现有的抄：
 
   ```css
   @media (prefers-reduced-motion: no-preference) {

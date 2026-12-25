@@ -276,8 +276,8 @@ const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
       <p class="sitem__links">
         {profile.email && <a class="btn" href={`mailto:${profile.email}`}>Scholar email →</a>}
         {profile.generalEmail && <a class="btn" href={`mailto:${profile.generalEmail}`}>General email →</a>}
-        {profile.googleScholar && <a class="btn" href={profile.googleScholar} rel="noopener">Google Scholar ↗</a>}
-        {profile.github && <a class="btn" href={profile.github} rel="noopener">GitHub ↗</a>}
+        {profile.googleScholar && <a class="btn" href={profile.googleScholar} target="_blank" rel="noopener noreferrer">Google Scholar ↗</a>}
+        {profile.github && <a class="btn" href={profile.github} target="_blank" rel="noopener noreferrer">GitHub ↗</a>}
         {profile.cv && <a class="btn" href={profile.cv}>CV ↓</a>}
       </p>
     </article>
@@ -300,7 +300,7 @@ const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
               <p>
                 {profile.name}: {[profile.role, profile.affiliation, profile.location].filter(Boolean).join(', ')}. {profile.bio}{' '}
                 {profile.email && <a href={`mailto:${profile.email}`}>{profile.email}</a>}
-                {profile.googleScholar && <a href={profile.googleScholar} rel="noopener">Google Scholar</a>}
+                {profile.googleScholar && <a href={profile.googleScholar} target="_blank" rel="noopener noreferrer">Google Scholar</a>}
               </p>
             ) : (
               <PartItems f={f} />

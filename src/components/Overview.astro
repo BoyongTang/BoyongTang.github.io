@@ -14,10 +14,10 @@ interface Props {
 const { sky } = Astro.props;
 const part = (id: FacetId) => sky.find((f) => f.id === id);
 /** A part's stars, newest first (they are written oldest first). */
-const newest = (id: FacetId) => [...(part(id)?.items ?? [])].reverse();
+const newest = (id: FacetId) => (part(id)?.items ?? []).toReversed();
 /** Honors: latest year first; within a year, in the order they are written. */
 const year = (s: SkyItem) => Number(/\d{4}/.exec(s.sub ?? '')?.[0] ?? 0);
-const byYear = (id: FacetId) => [...(part(id)?.items ?? [])].sort((a, b) => year(b) - year(a));
+const byYear = (id: FacetId) => (part(id)?.items ?? []).toSorted((a, b) => year(b) - year(a));
 const color = (id: FacetId) => facetById.get(id)?.color ?? '#82d0dc';
 
 // an author list split round your own name, so it can be shown in bold
@@ -27,7 +27,8 @@ const initials = profile.name
   .map((w) => w[0])
   .join('')
   .toUpperCase();
-const linkMark = (href: string) => (href.startsWith('mailto:') ? ' →' : /^https?:/.test(href) ? ' ↗' : ' →');
+const isWeb = (href: string) => /^https?:/.test(href);
+const linkMark = (href: string) => (href.startsWith('mailto:') ? ' →' : isWeb(href) ? ' ↗' : ' →');
 
 const sections: { id: FacetId; title: string; zh: string; items: SkyItem[] }[] = [
   { id: 'news', title: 'News', zh: '动态', items: newest('news') },
@@ -36,32 +37,48 @@ const sections: { id: FacetId; title: string; zh: string; items: SkyItem[] }[] =
   { id: 'works', title: 'Works', zh: '作品', items: newest('works') },
   { id: 'contact', title: 'Contact', zh: '联系', items: part('contact')?.items ?? [] },
 ];
+
+const navLinks = [
+  ...(profile.bio || profile.bioZh ? [{ id: 'about', title: 'About', color: color('intro') }] : []),
+  ...sections.map((sec) => ({ id: sec.id, title: sec.title, color: color(sec.id) })),
+];
 ---
 
 <section class="ov" id="about" aria-label={`${profile.name}: everything on one page`}>
   <div class="ov__wrap">
     <aside class="ov__side">
-      <div class="ov__card">
-        <div class="ov__mark" aria-hidden="true">{initials}</div>
-        <h2 class="ov__name">{profile.name}</h2>
-        {profile.role && <p class="ov__role">{profile.role}</p>}
-        {(profile.affiliation || profile.location) && <p class="ov__aff">{[profile.affiliation, profile.location].filter(Boolean).join(' · ')}</p>}
-        {
-          profile.interests.length > 0 && (
-            <ul class="ov__tags" aria-label="Research interests">
-              {profile.interests.map((t) => (
-                <li>{t}</li>
-              ))}
-            </ul>
-          )
-        }
-        <p class="ov__btns">
-          {profile.email && <a class="btn" href={`mailto:${profile.email}`}>Scholar email →</a>}
-          {profile.generalEmail && <a class="btn" href={`mailto:${profile.generalEmail}`}>General email →</a>}
-          {profile.googleScholar && <a class="btn" href={profile.googleScholar} rel="noopener">Google Scholar ↗</a>}
-          {profile.github && <a class="btn" href={profile.github} rel="noopener">GitHub ↗</a>}
-          {profile.cv && <a class="btn" href={profile.cv}>CV ↓</a>}
-        </p>
+      <div class="ov__sticky">
+        <div class="ov__card">
+          <div class="ov__mark" aria-hidden="true">{initials}</div>
+          <h2 class="ov__name">{profile.name}</h2>
+          {profile.role && <p class="ov__role">{profile.role}</p>}
+          {(profile.affiliation || profile.location) && <p class="ov__aff">{[profile.affiliation, profile.location].filter(Boolean).join(' · ')}</p>}
+          {
+            profile.interests.length > 0 && (
+              <ul class="ov__tags" aria-label="Research interests">
+                {profile.interests.map((t) => (
+                  <li>{t}</li>
+                ))}
+              </ul>
+            )
+          }
+          <p class="ov__btns">
+            {profile.email && <a class="btn" href={`mailto:${profile.email}`}>Scholar email →</a>}
+            {profile.generalEmail && <a class="btn" href={`mailto:${profile.generalEmail}`}>General email →</a>}
+            {profile.googleScholar && <a class="btn" href={profile.googleScholar} target="_blank" rel="noopener noreferrer">Google Scholar ↗</a>}
+            {profile.github && <a class="btn" href={profile.github} target="_blank" rel="noopener noreferrer">GitHub ↗</a>}
+            {profile.cv && <a class="btn" href={profile.cv}>CV ↓</a>}
+          </p>
+        </div>
+
+        <nav class="ov__nav" aria-label="Page sections">
+          {navLinks.map((n) => (
+            <a href={`#ov-${n.id}`} data-nav-for={`ov-${n.id}`} style={`--c:${n.color}`}>
+              <span class="ov__dot" aria-hidden="true" />
+              {n.title}
+            </a>
+          ))}
+        </nav>
       </div>
     </aside>
 
@@ -107,7 +124,7 @@ const sections: { id: FacetId; title: string; zh: string; items: SkyItem[] }[] =
                       {s.links?.map((l) => (
                         <>
                           {' '}
-                          <a class="ov__inline" href={l.href} rel={l.external ? 'noopener' : undefined}>
+                          <a class="ov__inline" href={l.href} target={isWeb(l.href) ? '_blank' : undefined} rel={isWeb(l.href) ? 'noopener noreferrer' : undefined}>
                             {l.label}
                             {linkMark(l.href)}
                           </a>
@@ -139,14 +156,19 @@ const sections: { id: FacetId; title: string; zh: string; items: SkyItem[] }[] =
                         <p class="ov__authors">{authorParts(s.authors).map((p) => (p === null ? <strong>{profile.name}</strong> : p))}</p>
                       )}
                       {s.text && <p class="ov__text">{s.text}</p>}
-                      {s.links && s.links.length > 0 && (
+                      {((s.links && s.links.length > 0) || s.bibtex) && (
                         <p class="ov__chips">
-                          {s.links.map((l) => (
-                            <a href={l.href} rel={l.external ? 'noopener' : undefined}>
+                          {s.links?.map((l) => (
+                            <a href={l.href} target={isWeb(l.href) ? '_blank' : undefined} rel={isWeb(l.href) ? 'noopener noreferrer' : undefined}>
                               {l.label}
                               {linkMark(l.href)}
                             </a>
                           ))}
+                          {s.bibtex && (
+                            <button type="button" class="ov__chip-btn" data-copy={s.bibtex} data-copy-label="BibTeX">
+                              BibTeX
+                            </button>
+                          )}
                         </p>
                       )}
                     </div>
@@ -173,18 +195,32 @@ const sections: { id: FacetId; title: string; zh: string; items: SkyItem[] }[] =
               </ul>
             )}
 
-            {/* Contact: the links */}
+            {/* Contact: the links (with one-click copy for email addresses) */}
             {sec.id === 'contact' && sec.items.length > 0 && (
-              <p class="ov__btns ov__btns--left">
+              <div class="ov__btns ov__btns--left">
                 {sec.items.flatMap((s) =>
-                  (s.links ?? []).map((l) => (
-                    <a class="btn" href={l.href} rel={l.external ? 'noopener' : undefined}>
-                      {s.name}
-                      {linkMark(l.href)}
-                    </a>
-                  )),
+                  (s.links ?? []).map((l) => {
+                    const isMail = l.href.startsWith('mailto:');
+                    const addr = isMail ? l.href.slice(7) : '';
+                    return isMail ? (
+                      <span class="ov__contact-pair">
+                        <a class="btn" href={l.href}>
+                          {s.name}
+                          {linkMark(l.href)}
+                        </a>
+                        <button type="button" class="btn ov__copy-btn" data-copy={addr} data-copy-label="Copy" aria-label={`Copy ${s.name}: ${addr}`}>
+                          Copy
+                        </button>
+                      </span>
+                    ) : (
+                      <a class="btn" href={l.href} target={isWeb(l.href) ? '_blank' : undefined} rel={isWeb(l.href) ? 'noopener noreferrer' : undefined}>
+                        {s.name}
+                        {linkMark(l.href)}
+                      </a>
+                    );
+                  }),
                 )}
-              </p>
+              </div>
             )}
           </section>
         ))
@@ -237,6 +273,36 @@ const sections: { id: FacetId; title: string; zh: string; items: SkyItem[] }[] =
         { passive: true },
       );
     }
+
+    // Highlight the current section in the sticky quick-nav as you scroll
+    const navMap = new Map<string, HTMLAnchorElement>();
+    ov.querySelectorAll<HTMLAnchorElement>('[data-nav-for]').forEach((a) => navMap.set(a.dataset.navFor!, a));
+    const heads = [...ov.querySelectorAll<HTMLElement>('.ov__head[id]')];
+    if (navMap.size && heads.length && 'IntersectionObserver' in window) {
+      const setActive = (id: string) => {
+        navMap.forEach((a, key) => {
+          const on = key === id;
+          a.classList.toggle('is-active', on);
+          if (on) a.setAttribute('aria-current', 'location');
+          else a.removeAttribute('aria-current');
+        });
+      };
+      const visible = new Set<string>();
+      const navIO = new IntersectionObserver(
+        (entries) => {
+          for (const e of entries) {
+            const id = (e.target as HTMLElement).getAttribute('aria-labelledby');
+            if (!id) continue;
+            if (e.isIntersecting) visible.add(id);
+            else visible.delete(id);
+          }
+          const first = heads.find((h) => visible.has(h.id));
+          if (first) setActive(first.id);
+        },
+        { rootMargin: '-12% 0px -65% 0px' },
+      );
+      ov.querySelectorAll<HTMLElement>('.ov__sec[aria-labelledby]').forEach((sec) => navIO.observe(sec));
+    }
   }
 </script>
 
@@ -280,9 +346,16 @@ const sections: { id: FacetId; title: string; zh: string; items: SkyItem[] }[] =
     position: relative;
   }
 
-  .ov__card {
+  .ov__sticky {
     position: sticky;
     top: 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .ov__card {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -294,6 +367,52 @@ const sections: { id: FacetId; title: string; zh: string; items: SkyItem[] }[] =
     backdrop-filter: blur(6px);
     text-align: center;
     --c: #ff8f7d;
+  }
+
+  .ov__nav {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 10px 12px;
+    border: 1px solid var(--hairline-soft);
+    border-radius: var(--radius-md);
+    background: rgb(5 9 18 / 0.55);
+  }
+
+  .ov__nav a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 10px;
+    border-radius: var(--radius-sm);
+    font: 500 11.5px/1.4 var(--font-mono);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--dim);
+    text-decoration: none;
+    transition: color var(--t-identify) var(--ease), background-color var(--t-identify) var(--ease);
+  }
+
+  .ov__nav a:hover,
+  .ov__nav a.is-active {
+    color: var(--starlight);
+    background: color-mix(in srgb, var(--c) 12%, transparent);
+  }
+
+  .ov__dot {
+    flex: none;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--c) 75%, #fff);
+    opacity: 0.55;
+    transition: opacity var(--t-identify) var(--ease), box-shadow var(--t-identify) var(--ease);
+  }
+
+  .ov__nav a:hover .ov__dot,
+  .ov__nav a.is-active .ov__dot {
+    opacity: 1;
+    box-shadow: 0 0 8px 1px var(--c);
   }
 
   /* a card is lit where the pointer is, in its part's colour, and its edge warms */
@@ -633,21 +752,52 @@ const sections: { id: FacetId; title: string; zh: string; items: SkyItem[] }[] =
     margin: 2px 0 0;
   }
 
-  .ov__chips a {
+  .ov__chips a,
+  .ov__chip-btn {
     padding: 3px 10px;
     border: 1px solid var(--hairline);
     border-radius: var(--radius-sm);
+    background: transparent;
     font: 500 12px/1.5 var(--font-mono);
     letter-spacing: 0.08em;
     color: var(--starlight);
     text-decoration: none;
-    transition: border-color var(--t-identify) var(--ease), box-shadow 300ms var(--ease), background-color var(--t-identify) var(--ease);
+    cursor: pointer;
+    transition: border-color var(--t-identify) var(--ease), box-shadow 300ms var(--ease), background-color var(--t-identify) var(--ease), color var(--t-identify) var(--ease);
   }
 
-  .ov__chips a:hover {
+  .ov__chips a:hover,
+  .ov__chip-btn:hover {
     border-color: var(--c);
     background: color-mix(in srgb, var(--c) 12%, transparent);
     box-shadow: 0 0 18px -6px var(--c);
+  }
+
+  .ov__chip-btn[data-copied='1'],
+  .ov__copy-btn[data-copied='1'] {
+    border-color: var(--selection-gold);
+    color: var(--selection-gold);
+    background: rgb(233 193 143 / 0.12);
+  }
+
+  .ov__contact-pair {
+    display: inline-flex;
+    align-items: stretch;
+  }
+
+  .ov__contact-pair .btn:first-child {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+
+  .ov__copy-btn {
+    margin-left: -1px;
+    padding: 0 13px;
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+    color: var(--dim);
+    font-size: 11px;
+    letter-spacing: 0.14em;
   }
 
   .ov__foot {
@@ -707,8 +857,21 @@ const sections: { id: FacetId; title: string; zh: string; items: SkyItem[] }[] =
       gap: 32px;
     }
 
-    .ov__card {
+    .ov__sticky {
       position: static;
+    }
+
+    .ov__nav {
+      flex-direction: row;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 4px;
+      padding: 8px;
+    }
+
+    .ov__nav a {
+      padding: 5px 9px;
+      font-size: 11px;
     }
 
     .ov__paper {

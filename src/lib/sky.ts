@@ -30,6 +30,8 @@ export interface SkyItem {
   image?: { src: string; alt: string };
   /** A paragraph in the star's card. */
   text?: string;
+  /** Optional BibTeX entry for one-click citation copy. */
+  bibtex?: string;
   links?: SkyLink[];
   /** 1 is brightest. */
   mag: 1 | 2;
@@ -114,6 +116,7 @@ function build(id: FacetId) {
         authors: st.authors,
         image: st.image,
         text: st.text,
+        bibtex: st.bibtex,
         links: links.length ? links : undefined,
         mag: st.bright ? 1 : undefined,
       });
