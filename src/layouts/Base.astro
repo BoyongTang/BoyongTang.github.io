@@ -7,7 +7,7 @@ import '@fontsource/ibm-plex-mono/500.css';
 import '@fontsource/ibm-plex-mono/600.css';
 import '../styles/global.css';
 import Backdrop, { type Sky } from '../components/Backdrop.astro';
-import { creditLine, spots } from '../data/pillars';
+import { creditLine, PILLARS, spots } from '../data/pillars';
 import { profile } from '../data/profile';
 
 interface Props {
@@ -43,6 +43,24 @@ const year = new Date().getFullYear();
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link
+      rel="preload"
+      as="image"
+      href={PILLARS.variants.wide.src}
+      type="image/webp"
+      media="(min-aspect-ratio: 9/10) and (min-width: 700px)"
+      fetchpriority="high"
+    />
+    <link
+      rel="preload"
+      as="image"
+      href={PILLARS.variants.tall.src}
+      type="image/webp"
+      media="(max-aspect-ratio: 899/1000), (max-width: 699.98px)"
+      fetchpriority="high"
+    />
+    <link rel="preload" as="image" href="/sky/pillars-maps.png" type="image/png" />
     <meta name="theme-color" content="#071320" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content={fullTitle} />

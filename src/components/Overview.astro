@@ -126,7 +126,7 @@ const sections: { id: FacetId; title: string; zh: string; items: SkyItem[] }[] =
                   <article class:list={['ov__paper', !s.image && 'ov__paper--plain']}>
                     {s.image && (
                       <a class="ov__fig" href={s.image.src} target="_blank" rel="noopener" title="Open the full-size figure">
-                        <img src={s.image.src} alt={s.image.alt} loading="lazy" decoding="async" />
+                        <img src={s.image.src} alt={s.image.alt} loading="lazy" decoding="async" fetchpriority="low" />
                       </a>
                     )}
                     <div class="ov__body">
@@ -371,13 +371,15 @@ const sections: { id: FacetId; title: string; zh: string; items: SkyItem[] }[] =
   }
 
   @keyframes ov-twinkle {
-    0%, 100% { box-shadow: 0 0 0 2px color-mix(in srgb, var(--c) 45%, transparent), 0 0 12px 2px var(--c); }
-    50% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 30%, transparent), 0 0 20px 5px var(--c); }
+    0%, 100% { opacity: 0.78; transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.22); }
   }
 
   @keyframes ov-flow {
-    from { background-position: -40% 0; }
-    to { background-position: 140% 0; }
+    0% { opacity: 0; transform: translateX(0); }
+    12% { opacity: 1; }
+    88% { opacity: 1; }
+    100% { opacity: 0; transform: translateX(285%); }
   }
 
   .ov__name {
@@ -440,15 +442,15 @@ const sections: { id: FacetId; title: string; zh: string; items: SkyItem[] }[] =
     scroll-margin-top: 24px;
   }
 
-  /* light runs along the rule under each heading, in the part's colour */
+  /* light runs along the rule under each heading, in the part's colour (GPU-composited transform) */
   .ov__head::after {
     content: '';
     position: absolute;
     left: 0;
-    right: 0;
+    width: 26%;
     bottom: -1px;
     height: 1px;
-    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--c) 75%, #fff), transparent) -40% 0 / 26% 100% no-repeat;
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--c) 75%, #fff), transparent);
     pointer-events: none;
   }
 
