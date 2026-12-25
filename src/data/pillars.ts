@@ -24,6 +24,8 @@ export const PILLARS = {
     wide: { src: '/sky/pillars-wide.webp' },
     tall: { src: '/sky/pillars-tall.webp' },
   },
+  /** Tiny blurred WebP preview (430 B) shown at 0ms while the full WebGL texture loads. */
+  lqip: 'data:image/webp;base64,UklGRqYBAABXRUJQVlA4IJoBAACQDACdASowAFMAPt1Uo0yopCMiM5i6SRAbiWRdgE+3H2jQIAU+1EgLJfY0jmZShSuI6pW4ordTOrc9zZUTxLL15ZsKigJiVmtNjarIThvkYlqL8h+LQfRK6slQoNV+O/5n+JoFcLmVFUH0pq2qAP7zA5e7JhVsOW/SxOcqjoaFu60qAMq2kqsE9ajoMMpobk/Pe4RayUkSxBZk0oLL9zXsQWz+AZnYaciK/sVmlew8xX0VBH0eIwRrNjes21QkkJ3yA5cwJim6JjOklW5kZP7lLlaSKG66ASoi1vkmlztCEW0vElq2oE26OHVR+c47ghYBKJJHaF2hQ7+QdpYTDcbJsktU5Eq0DNB23DFObdROz6Jd1O2JT8GO1U8KeikWIdBqhfdYG5pnkcNmWqfDGLclx+Wx4q6CNcDG1YmstTOi4eLnqLFWIBRbxISqQo6Bt0yf0c+stm+8KlqQfpwdXSbN3SW9ijn0kR0UCape4Te9RL5q5c3i0ykvfQbnwcdNVQMpwyQGRT8MlIYaUGQCgdi+ADznRLoP2cAAAA==',
   /**
    * How the image sits on a screen: the stretch from y[0] to y[1] fills the height, and x is the point of the
    * image at the centre. Wide screens show the whole pillar group; where the image ends left or right, the sky

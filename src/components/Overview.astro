@@ -49,7 +49,10 @@ const navLinks = [
     <aside class="ov__side">
       <div class="ov__sticky">
         <div class="ov__card">
-          <div class="ov__mark" aria-hidden="true">{initials}</div>
+          <div class="ov__mark" aria-hidden="true">
+            <img class="ov__crest" src="/apple-touch-icon.png" alt="" width="84" height="84" loading="lazy" decoding="async" />
+            <span class="ov__initials">{initials}</span>
+          </div>
           <h2 class="ov__name">{profile.name}</h2>
           {profile.role && <p class="ov__role">{profile.role}</p>}
           {(profile.affiliation || profile.location) && <p class="ov__aff">{[profile.affiliation, profile.location].filter(Boolean).join(' · ')}</p>}
@@ -112,13 +115,14 @@ const navLinks = [
               </p>
             )}
 
-            {/* News: a date, then what happened */}
+            {/* News: a date, celestial timeline node, then what happened */}
             {sec.id === 'news' && sec.items.length > 0 && (
               <ol class="ov__rows">
                 {sec.items.map((s) => (
-                  <li>
+                  <li class:list={[s.mag === 1 && 'is-bright']}>
                     <span class="ov__when">{s.sub}</span>
-                    <span>
+                    <span class="ov__node" aria-hidden="true" />
+                    <span class="ov__entry">
                       <strong class="ov__strong">{s.title ?? s.name}</strong>
                       {s.text && <> — {s.text}</>}
                       {s.links?.map((l) => (
@@ -142,7 +146,7 @@ const navLinks = [
                 {sec.items.map((s) => (
                   <article class:list={['ov__paper', !s.image && 'ov__paper--plain']}>
                     {s.image && (
-                      <a class="ov__fig" href={s.image.src} target="_blank" rel="noopener" title="Open the full-size figure">
+                      <a class="ov__fig" href={s.image.src} target="_blank" rel="noopener noreferrer" title="Enlarge figure" data-lightbox-trigger>
                         <img src={s.image.src} alt={s.image.alt} loading="lazy" decoding="async" fetchpriority="low" />
                       </a>
                     )}
@@ -177,15 +181,16 @@ const navLinks = [
               </div>
             )}
 
-            {/* Honors: a year, then the award (its level after it, unless the name already says it) */}
+            {/* Honors: a year, celestial timeline node, then the award (its level after it, unless the name already says it) */}
             {sec.id === 'honors' && sec.items.length > 0 && (
               <ul class="ov__rows">
                 {sec.items.map((s) => {
                   const what = s.title ?? s.name;
                   return (
-                    <li>
+                    <li class:list={[s.mag === 1 && 'is-bright']}>
                       <span class="ov__when">{s.sub}</span>
-                      <span>
+                      <span class="ov__node" aria-hidden="true" />
+                      <span class="ov__entry">
                         <strong class="ov__strong">{what}</strong>
                         {s.kind && !what.includes(s.kind) && <span class="ov__dim"> · {s.kind}</span>}
                       </span>
@@ -365,6 +370,7 @@ const navLinks = [
     border-radius: var(--radius-md);
     background: rgb(5 9 18 / 0.7);
     backdrop-filter: blur(6px);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
     text-align: center;
     --c: #ff8f7d;
   }
@@ -377,6 +383,7 @@ const navLinks = [
     border: 1px solid var(--hairline-soft);
     border-radius: var(--radius-md);
     background: rgb(5 9 18 / 0.55);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07);
   }
 
   .ov__nav a {
@@ -438,7 +445,10 @@ const navLinks = [
   .ov__card:hover,
   .ov__paper:hover {
     border-color: color-mix(in srgb, var(--c) 50%, var(--hairline));
-    box-shadow: 0 14px 44px -18px color-mix(in srgb, var(--c) 55%, transparent), 0 0 0 1px color-mix(in srgb, var(--c) 12%, transparent);
+    box-shadow:
+      0 14px 44px -18px color-mix(in srgb, var(--c) 55%, transparent),
+      0 0 0 1px color-mix(in srgb, var(--c) 12%, transparent),
+      inset 0 1px 0 rgb(255 255 255 / 0.14);
   }
 
   .ov__card:hover::before,
@@ -460,6 +470,34 @@ const navLinks = [
     letter-spacing: 0.08em;
     color: var(--starlight);
     box-shadow: 0 0 26px -6px rgb(255 143 125 / 0.55);
+  }
+
+  .ov__crest {
+    position: absolute;
+    inset: 1px;
+    width: calc(100% - 2px);
+    height: calc(100% - 2px);
+    border-radius: 50%;
+    object-fit: cover;
+    opacity: 0.24;
+    transition: opacity 420ms var(--ease), transform 520ms var(--ease);
+  }
+
+  .ov__initials {
+    position: relative;
+    z-index: 1;
+    text-shadow: 0 1px 10px rgb(3 6 16 / 0.85);
+    transition: opacity 360ms var(--ease), transform 420ms var(--ease);
+  }
+
+  .ov__card:hover .ov__crest {
+    opacity: 0.94;
+    transform: scale(1.03);
+  }
+
+  .ov__card:hover .ov__initials {
+    opacity: 0.14;
+    transform: scale(0.92);
   }
 
   /* a point of light circles the mark */
@@ -619,11 +657,10 @@ const navLinks = [
     color: var(--dim);
   }
 
-  /* News and Honors: a date column, then the line */
+  /* News and Honors: a date column, celestial star-rail, then the line */
   .ov__rows {
     display: flex;
     flex-direction: column;
-    gap: 12px;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -633,8 +670,63 @@ const navLinks = [
 
   .ov__rows li {
     display: grid;
-    grid-template-columns: 7.5em minmax(0, 1fr);
-    gap: 14px;
+    grid-template-columns: 7.2em 16px minmax(0, 1fr);
+    column-gap: 12px;
+    padding-bottom: 14px;
+  }
+
+  .ov__rows li:last-child {
+    padding-bottom: 0;
+  }
+
+  .ov__node {
+    position: relative;
+    display: block;
+  }
+
+  /* vertical star-rail connecting items in the section's colour */
+  .ov__node::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 0;
+    bottom: -14px;
+    width: 1px;
+    transform: translateX(-50%);
+    background: color-mix(in srgb, var(--c) 32%, var(--hairline-soft));
+  }
+
+  .ov__rows li:first-child .ov__node::before {
+    top: 0.78em;
+  }
+
+  .ov__rows li:last-child .ov__node::before {
+    bottom: auto;
+    height: 0.78em;
+  }
+
+  .ov__rows li:only-child .ov__node::before {
+    display: none;
+  }
+
+  .ov__node::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 0.78em;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    background: color-mix(in srgb, var(--c) 72%, #fff);
+    box-shadow: 0 0 0 2px rgb(5 9 18 / 0.9), 0 0 8px color-mix(in srgb, var(--c) 55%, transparent);
+  }
+
+  .ov__rows li.is-bright .ov__node::after {
+    width: 7px;
+    height: 7px;
+    background: #fff;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--c) 45%, transparent), 0 0 12px 2px var(--c);
   }
 
   .ov__when {
@@ -672,6 +764,7 @@ const navLinks = [
     border: 1px solid var(--hairline-soft);
     border-radius: var(--radius-md);
     background: rgb(5 9 18 / 0.55);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
   }
 
   .ov__paper--plain {
@@ -879,8 +972,24 @@ const navLinks = [
     }
 
     .ov__rows li {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 2px;
+      grid-template-columns: 14px minmax(0, 1fr);
+      column-gap: 10px;
+      row-gap: 2px;
+    }
+
+    .ov__node {
+      grid-column: 1;
+      grid-row: 1 / 3;
+    }
+
+    .ov__when {
+      grid-column: 2;
+      grid-row: 1;
+    }
+
+    .ov__entry {
+      grid-column: 2;
+      grid-row: 2;
     }
   }
 </style>

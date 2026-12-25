@@ -46,6 +46,7 @@ declare global {
   interface Window {
     __oqView?: ViewRect;
     __oqSharpen?: boolean;
+    __oqCardOpen?: boolean;
   }
 }
 
@@ -214,6 +215,7 @@ export function initExplorer(root: HTMLElement) {
         l.setAttribute('y1', a[1].toFixed(1));
         l.setAttribute('x2', b[0].toFixed(1));
         l.setAttribute('y2', b[1].toFixed(1));
+        l.style.setProperty('--len', Math.hypot(b[0] - a[0], b[1] - a[1]).toFixed(1));
       });
       // a part with no stars yet shows its "uncharted" mark on its place
       const empty = groups.get(current)!.querySelector('[data-empty]');
@@ -376,12 +378,15 @@ export function initExplorer(root: HTMLElement) {
     if (!part || !entry) return;
     if (current !== part) openPart(part, false, 'none');
     selected = id;
+    root.classList.add('has-selection');
     card.classList.remove('is-profile');
     root.querySelectorAll('[data-star]').forEach((a) => a.classList.toggle('is-selected', (a as HTMLElement).dataset.star === id));
     cardBody.replaceChildren(entry.cloneNode(true));
     card.style.setProperty('--c', getComputedStyle(groups.get(part)!).getPropertyValue('--c'));
     card.setAttribute('aria-label', starNames.get(id) ?? 'Details');
     card.hidden = false;
+    window.__oqCardOpen = true;
+    dispatchEvent(new CustomEvent('oq:card'));
     placeCard();
     card.focus({ preventScroll: true });
     // the figure may still be loading: place it again once the card has its full height
@@ -400,6 +405,8 @@ export function initExplorer(root: HTMLElement) {
     card.style.setProperty('--c', getComputedStyle(groups.get(current)!).getPropertyValue('--c'));
     card.setAttribute('aria-label', siteName);
     card.hidden = false;
+    window.__oqCardOpen = true;
+    dispatchEvent(new CustomEvent('oq:card'));
     placeCard();
     card.focus({ preventScroll: true });
   }
@@ -417,9 +424,12 @@ export function initExplorer(root: HTMLElement) {
     if (!selected) return;
     const last = root.querySelector<SVGAElement>(`[data-star="${CSS.escape(selected)}"]`);
     selected = null;
+    root.classList.remove('has-selection');
     root.querySelectorAll('[data-star]').forEach((a) => a.classList.remove('is-selected'));
     card.hidden = true;
     card.classList.remove('is-profile');
+    window.__oqCardOpen = false;
+    dispatchEvent(new CustomEvent('oq:card'));
     if (current) {
       if (home) setHash(`#${current}`, hist);
       else if (current === initialFocus) setHash('', hist);
@@ -459,7 +469,8 @@ export function initExplorer(root: HTMLElement) {
   });
 
   document.addEventListener('keydown', (ev) => {
-    if (ev.key === 'Escape') back();
+    if (ev.key !== 'Escape' || document.querySelector('dialog[open]')) return;
+    back();
   });
 
   /* ── browser history & back-to-pillars link ── */
@@ -533,6 +544,15 @@ export function initExplorer(root: HTMLElement) {
   } else if (initialFocus || byId.has(hash)) {
     openPart(initialFocus || hash, true, 'none');
   } else apply();
+
+  // Vary each meteor's entry point and angle subtly in the upper sky after each pass
+  root.querySelectorAll<HTMLElement>('.ex__meteor').forEach((m) => {
+    m.addEventListener('animationiteration', () => {
+      m.style.setProperty('--mx', `${(8 + Math.random() * 68).toFixed(0)}%`);
+      m.style.setProperty('--my', `${(4 + Math.random() * 28).toFixed(0)}%`);
+      m.style.setProperty('--ma', `${(16 + Math.random() * 28).toFixed(0)}deg`);
+    });
+  });
 
   if (html.classList.contains('sky-intro')) {
     html.dataset.sky = 'run';

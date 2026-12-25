@@ -173,6 +173,19 @@ const year = new Date().getFullYear();
     </footer>
     )}
 
+    <dialog class="lightbox" closedby="any" aria-labelledby="lightbox-caption" data-lightbox>
+      <div class="lightbox__bar">
+        <p id="lightbox-caption" class="lightbox__cap" data-lightbox-cap></p>
+        <div class="lightbox__actions">
+          <a class="lightbox__raw" href="/" target="_blank" rel="noopener noreferrer" data-lightbox-raw>Original ↗</a>
+          <button type="button" class="lightbox__close" data-lightbox-close aria-label="Close figure preview">×</button>
+        </div>
+      </div>
+      <div class="lightbox__stage">
+        <img class="lightbox__img" data-lightbox-img alt="" decoding="async" />
+      </div>
+    </dialog>
+
     <script>
       const toggles = [...document.querySelectorAll<HTMLButtonElement>('[data-motion-toggle]')];
       const root = document.documentElement;
@@ -225,6 +238,47 @@ const year = new Date().getFullYear();
           }, 2000),
         );
       });
+
+      // Native <dialog> figure lightbox (works in both Overview and cloned Explorer star cards)
+      const lightbox = document.querySelector<HTMLDialogElement>('[data-lightbox]');
+      const lbImg = lightbox?.querySelector<HTMLImageElement>('[data-lightbox-img]');
+      const lbCap = lightbox?.querySelector<HTMLElement>('[data-lightbox-cap]');
+      const lbRaw = lightbox?.querySelector<HTMLAnchorElement>('[data-lightbox-raw]');
+      const lbClose = lightbox?.querySelector<HTMLButtonElement>('[data-lightbox-close]');
+
+      if (lightbox && lbImg && lbCap && lbRaw) {
+        document.addEventListener('click', (ev) => {
+          if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || ev.button !== 0) return;
+          const a = (ev.target as Element | null)?.closest<HTMLAnchorElement>('[data-lightbox-trigger]');
+          if (!a) return;
+          const img = a.querySelector('img');
+          const src = a.getAttribute('href') || img?.getAttribute('src');
+          if (!src) return;
+          ev.preventDefault();
+          const alt = img?.getAttribute('alt') || '';
+          lbImg.src = src;
+          lbImg.alt = alt;
+          lbCap.textContent = alt || 'Figure preview';
+          lbRaw.href = src;
+          lightbox.showModal();
+        });
+
+        lbClose?.addEventListener('click', () => lightbox.close());
+
+        // Fallback for browsers without declarative <dialog closedby="any"> support (e.g. Safari)
+        if (!('closedBy' in HTMLDialogElement.prototype)) {
+          lightbox.addEventListener('click', (ev) => {
+            if (ev.target !== lightbox) return;
+            const rect = lightbox.getBoundingClientRect();
+            const inside =
+              rect.top <= ev.clientY &&
+              ev.clientY <= rect.top + rect.height &&
+              rect.left <= ev.clientX &&
+              ev.clientX <= rect.left + rect.width;
+            if (!inside) lightbox.close();
+          });
+        }
+      }
     </script>
   </body>
 </html>
