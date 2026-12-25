@@ -265,7 +265,7 @@ const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
   </div>
 
   <!-- what the cards are copied from (src/scripts/explorer.ts): every star's entry, and the profile -->
-  <div hidden>
+  <template data-entries>
     {sky.map((f) => <PartItems f={f} />)}
     <article class="sitem__body profile" data-entry="profile">
       {(profile.affiliation || profile.location) && <p class="sitem__kind">{[profile.affiliation, profile.location].filter(Boolean).join(' · ')}</p>}
@@ -281,7 +281,7 @@ const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
         {profile.cv && <a class="btn" href={profile.cv}>CV ↓</a>}
       </p>
     </article>
-  </div>
+  </template>
 </section>
 
 <!-- without JavaScript: the open part's content as a page (the home page has its second screen instead) -->
@@ -1173,7 +1173,7 @@ const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
       right: 0;
       left: 0;
       width: auto;
-      max-height: 58%;
+      max-height: min(68%, calc(100% - 140px));
       border-radius: var(--radius-md) var(--radius-md) 0 0;
     }
   }

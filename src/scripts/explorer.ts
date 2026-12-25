@@ -78,8 +78,9 @@ export function initExplorer(root: HTMLElement) {
   const profilePart = root.dataset.profilePart ?? '';
   const baseTitle = document.title;
   const siteName = root.dataset.siteName || baseTitle;
+  const entriesRoot = root.querySelector<HTMLTemplateElement>('template[data-entries]')?.content ?? root;
   const starNames = new Map<string, string>();
-  root.querySelectorAll<HTMLElement>('[data-entry]').forEach((el) => {
+  entriesRoot.querySelectorAll<HTMLElement>('[data-entry]').forEach((el) => {
     const id = el.dataset.entry;
     const name = el.querySelector('.sitem__name')?.textContent?.trim();
     if (id && name) starNames.set(id, name);
@@ -371,7 +372,7 @@ export function initExplorer(root: HTMLElement) {
   }
   function select(id: string, hist: HistoryMode = 'push') {
     const part = partOfStar.get(id);
-    const entry = document.querySelector<HTMLElement>(`[data-entry="${CSS.escape(id)}"]`);
+    const entry = entriesRoot.querySelector<HTMLElement>(`[data-entry="${CSS.escape(id)}"]`);
     if (!part || !entry) return;
     if (current !== part) openPart(part, false, 'none');
     selected = id;
@@ -390,7 +391,7 @@ export function initExplorer(root: HTMLElement) {
   }
   /** The profile part's one card: who I am, from src/data/profile.ts. */
   function showProfile() {
-    const entry = root.querySelector<HTMLElement>('[data-entry="profile"]');
+    const entry = entriesRoot.querySelector<HTMLElement>('[data-entry="profile"]');
     if (!entry || !current) return;
     selected = 'profile';
     // no star to sit beside: the profile card takes the middle of the screen
