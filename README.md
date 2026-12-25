@@ -126,7 +126,7 @@ the profile card and section quick-nav staying in view on the left and a section
 | 板块标签呼吸 & 星座连线生长 | [`Explorer.astro`](src/components/Explorer.astro) 的 `part-label-pulse`、`xline-draw` 与 `.ex.has-selection` | 首页板块标签与六芒星芒同步微亮呼吸（悬停时其余板块轻微暗退）；展开板块后星链按顺序逐段绘制，选中星后其余同组星星淡退聚光 |
 | 卡片展开时的背景景深虚化 | [`backdrop.ts`](src/scripts/backdrop.ts) 的 `cardFocus`（驱动 `pillars-gl.ts` 的 `uBlur` / `dim`） | 点开星星卡片或 Intro 卡片时，WebGL 背景平滑虚化（`blur: 0.85`）并轻微压暗（`dim: 0.16`），关闭后恢复锐利 |
 | 星星卡片 / Intro 卡片升起 | [`Explorer.astro`](src/components/Explorer.astro) 的 `@keyframes ex-card-in` 与 `@keyframes ex-profile-in` | 普通星星卡片 `.ex__card` 用 `ex-card-in`（`360ms`）；居中 Intro 卡片 `.ex__card.is-profile` 用 `ex-profile-in`（`450ms`），两者不要共用同名 keyframes |
-| 滚动退幕 & 跨页平滑过渡 | [`Explorer.astro`](src/components/Explorer.astro) 的 `ex-scroll-fade` 与 [`global.css`](src/styles/global.css) 的 `@view-transition` / `.lightbox` | 向下滚动出第一屏时名字与提示随滚动渐隐上浮（Scroll-Driven）；`/` 与 `/sky/*` 跨页切换柔和淡入淡出；论文看图弹窗用 `@starting-style` 平滑缩放 |
+| 滚动退幕 & 弹窗缩放 | [`Explorer.astro`](src/components/Explorer.astro) 的 `ex-scroll-fade` 与 [`global.css`](src/styles/global.css) 的 `.lightbox` | 向下滚动出第一屏时名字与提示随滚动渐隐上浮（Scroll-Driven）；论文看图弹窗用 `@starting-style` 平滑缩放 |
 | 第二屏内容滑入 | [`Overview.astro`](src/components/Overview.astro) 里的 `<script>`，样式是 `.ov .rv` / `.ov .rv.is-in` | 滑入多远：`translateY(18px)`；多快：`700ms` / `800ms`；同时出现的几项前后错开：脚本里的 `70`（毫秒） |
 | 标题下流动的光、标题前闪烁的小星 | [`Overview.astro`](src/components/Overview.astro) 的 `.ov__head::after`（`ov-flow`）和 `.ov__head::before`（`ov-twinkle`） | 均采用纯 GPU 合成层 `transform`/`opacity` 动画，`7s` / `3.6s` 是一圈的时间 |
 | 卡片上跟着鼠标的光斑、悬停时变亮的边 | [`Overview.astro`](src/components/Overview.astro) 的 `.ov__card::before, .ov__paper::before` 和 `:hover` 规则 | 光斑强弱：`var(--c) 28%`；大小：`340px` |
@@ -202,8 +202,8 @@ npm run og       # 重画链接预览图 public/og.png（改了名字或身份�
 - The home page's second screen: [`src/components/Overview.astro`](src/components/Overview.astro), built
   from the same data with a sticky section quick-nav, celestial timeline rails on News and Honors, crest
   hover emblem, one-click BibTeX and email copy, native `<dialog>` figure lightbox ([`Base.astro`](src/layouts/Base.astro)
-  / [`global.css`](src/styles/global.css)), cross-document view transitions, and a Reduce motion toggle in
-  the footer. Only the home page scrolls (`scrolls` on [`src/layouts/Base.astro`](src/layouts/Base.astro)).
+  / [`global.css`](src/styles/global.css)), and a Reduce motion toggle in the footer. Only the home page
+  scrolls (`scrolls` on [`src/layouts/Base.astro`](src/layouts/Base.astro)).
   Which part is the profile card: `PROFILE_PART` in [`src/data/facets.ts`](src/data/facets.ts).
 - Star layout, at build time: [`src/lib/sky.ts`](src/lib/sky.ts). Where the picture sits on a screen:
   [`src/lib/pillars-fit.ts`](src/lib/pillars-fit.ts). The sky's mouse parallax, dimming, and off-screen pause:
