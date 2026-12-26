@@ -23,10 +23,10 @@ export function initBackdrop(el: HTMLElement) {
   const dimBase = Number(el.dataset.dim ?? 0.55);
   const wide = innerWidth / Math.max(1, innerHeight) >= 0.9 && innerWidth >= 700;
   const ex = mode === 'explore' ? document.querySelector<HTMLElement>('[data-ex]') : null;
-  const basePhoto = wide ? PILLARS.variants.wide.src : PILLARS.variants.tall.src;
+  const basePhoto = html.dataset.photo || (wide ? PILLARS.variants.wide.src : PILLARS.variants.tall.src);
 
   let lp: LivingPillars | null = null;
-  let sharpLoaded = false;
+  let sharpLoaded = basePhoto === '/sky/pillars-max.webp';
   let skyVisible = true;
   let rafId = 0;
   let cardFocus = window.__oqCardOpen ? 1 : 0;

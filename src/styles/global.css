@@ -312,6 +312,7 @@ main {
     animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
     scroll-behavior: auto !important;
   }
 }
@@ -321,6 +322,7 @@ html[data-motion='reduce'] *::before,
 html[data-motion='reduce'] *::after {
   animation: none !important;
   transition-duration: 0.01ms !important;
+  transition-delay: 0s !important;
 }
 
 /* ── bare pages (home, the parts): only the pillars, no site header or footer ── */
@@ -336,8 +338,24 @@ html.js.bare:not(.scrolls) body {
   overflow: hidden;
 }
 
-html.scrolls {
-  scroll-behavior: smooth;
+@media (prefers-reduced-motion: no-preference) {
+  html.scrolls:not([data-motion='reduce']) {
+    scroll-behavior: smooth;
+  }
+}
+
+html:not(.js) :is([data-copy], [data-motion-toggle]) {
+  display: none;
+}
+
+.copy-manual {
+  width: 100%;
+  min-width: 0;
+  padding: 8px;
+  font: 13px/1.5 var(--font-mono);
+  color: var(--starlight);
+  border: 1px solid var(--selection-gold);
+  background: var(--space-950);
 }
 
 /* ── native <dialog> figure lightbox ─────────────────────── */

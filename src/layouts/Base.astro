@@ -93,23 +93,6 @@ const year = new Date().getFullYear();
     <link rel="canonical" href={canonical} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <link
-      rel="preload"
-      as="image"
-      href={PILLARS.variants.wide.src}
-      type="image/webp"
-      media="(min-aspect-ratio: 9/10) and (min-width: 700px)"
-      fetchpriority="high"
-    />
-    <link
-      rel="preload"
-      as="image"
-      href={PILLARS.variants.tall.src}
-      type="image/webp"
-      media="(max-aspect-ratio: 899/1000), (max-width: 699.98px)"
-      fetchpriority="high"
-    />
-    <link rel="preload" as="image" href="/sky/pillars-maps.png" type="image/png" />
     <meta name="author" content={profile.name} />
     <meta name="theme-color" content="#071320" />
     <meta property="og:type" content="website" />
@@ -133,6 +116,22 @@ const year = new Date().getFullYear();
       try {
         if (!/[?&]still\b/.test(location.search) && document.createElement('canvas').getContext('webgl2')) document.documentElement.classList.add('has-gl');
       } catch {}
+    </script>
+    <script define:vars={{ mode: sky.mode, size: PILLARS.size, frame: PILLARS.frame, variants: PILLARS.variants }}>
+      const html = document.documentElement;
+      const live = html.classList.contains('has-gl');
+      const wide = innerWidth / Math.max(1, innerHeight) >= 0.9;
+      const bounds = frame[wide ? 'wide' : 'tall'].y;
+      const imageWidth = (innerHeight * size.w) / ((bounds[1] - bounds[0]) * size.h);
+      const highRes = mode === 'explore' && imageWidth * (devicePixelRatio || 1) > 1900;
+      const base = wide && innerWidth >= 700 && live ? variants.wide.src : variants.tall.src;
+      const src = highRes ? '/sky/pillars-max.webp' : base;
+      html.dataset.photo = src;
+      for (const href of live ? [src, '/sky/pillars-maps.png'] : [src]) {
+        const hint = document.createElement('link');
+        Object.assign(hint, { rel: 'preload', as: 'image', href, fetchPriority: 'high' });
+        document.head.append(hint);
+      }
     </script>
   </head>
   <body>
@@ -213,6 +212,10 @@ const year = new Date().getFullYear();
         if (!btn) return;
         const text = btn.dataset.copy;
         if (!text) return;
+        const base = btn.dataset.copyLabel ?? btn.textContent ?? 'Copy';
+        clearTimeout(Number(btn.dataset.copyTimer));
+        btn.textContent = base;
+        delete btn.dataset.copied;
         try {
           await navigator.clipboard.writeText(text);
         } catch {
@@ -222,14 +225,31 @@ const year = new Date().getFullYear();
           ta.style.opacity = '0';
           document.body.append(ta);
           ta.select();
-          document.execCommand('copy');
-          ta.remove();
+          let copied = false;
+          try {
+            copied = document.execCommand('copy');
+          } catch {
+            // The legacy API can also be missing or blocked.
+          } finally {
+            ta.remove();
+          }
+          if (!copied) {
+            // Give visitors the actual text if neither clipboard API is available.
+            ta.removeAttribute('style');
+            ta.className = 'copy-manual';
+            ta.readOnly = true;
+            ta.rows = text.includes('\n') ? 5 : 1;
+            ta.setAttribute('aria-label', 'Copy manually');
+            btn.after(ta);
+            ta.focus();
+            ta.select();
+            ta.addEventListener('blur', () => ta.remove(), { once: true });
+            return;
+          }
+          btn.focus({ preventScroll: true });
         }
-        const base = btn.dataset.copyLabel ?? btn.textContent ?? 'Copy';
         btn.textContent = 'Copied ✓';
         btn.dataset.copied = '1';
-        const prev = Number(btn.dataset.copyTimer || 0);
-        if (prev) clearTimeout(prev);
         btn.dataset.copyTimer = String(
           window.setTimeout(() => {
             btn.textContent = base;

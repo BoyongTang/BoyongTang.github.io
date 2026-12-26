@@ -283,30 +283,43 @@ const navLinks = [
     const navMap = new Map<string, HTMLAnchorElement>();
     ov.querySelectorAll<HTMLAnchorElement>('[data-nav-for]').forEach((a) => navMap.set(a.dataset.navFor!, a));
     const heads = [...ov.querySelectorAll<HTMLElement>('.ov__head[id]')];
-    if (navMap.size && heads.length && 'IntersectionObserver' in window) {
-      const setActive = (id: string) => {
+    if (navMap.size && heads.length) {
+      let active = '';
+      let queued = false;
+      function updateNav() {
+        queued = false;
+        const end = scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
+        const line = Math.min(innerHeight * 0.2, 100);
+        // Several headings can share the very same bottom scroll position.
+        const target = heads.find((h) => '#' + h.id === location.hash);
+        const pinned = end && target && target.getBoundingClientRect().top >= -2 && target.getBoundingClientRect().top < innerHeight;
+        let section = end ? heads[heads.length - 1] : undefined;
+        if (pinned) section = target;
+        if (!end) {
+          for (const h of heads) {
+            if (h.getBoundingClientRect().top > line) break;
+            section = h;
+          }
+        }
+        const id = section?.id ?? '';
+        if (active === id) return;
+        active = id;
         navMap.forEach((a, key) => {
           const on = key === id;
           a.classList.toggle('is-active', on);
           if (on) a.setAttribute('aria-current', 'location');
           else a.removeAttribute('aria-current');
         });
+      }
+      const schedule = () => {
+        if (!queued) requestAnimationFrame(updateNav);
+        queued = true;
       };
-      const visible = new Set<string>();
-      const navIO = new IntersectionObserver(
-        (entries) => {
-          for (const e of entries) {
-            const id = (e.target as HTMLElement).getAttribute('aria-labelledby');
-            if (!id) continue;
-            if (e.isIntersecting) visible.add(id);
-            else visible.delete(id);
-          }
-          const first = heads.find((h) => visible.has(h.id));
-          if (first) setActive(first.id);
-        },
-        { rootMargin: '-12% 0px -65% 0px' },
-      );
-      ov.querySelectorAll<HTMLElement>('.ov__sec[aria-labelledby]').forEach((sec) => navIO.observe(sec));
+      window.addEventListener('scroll', schedule, { passive: true });
+      window.addEventListener('hashchange', schedule);
+      window.addEventListener('resize', schedule);
+      new ResizeObserver(schedule).observe(ov);
+      updateNav();
     }
   }
 </script>
