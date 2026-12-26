@@ -87,6 +87,15 @@ export function initExplorer(root: HTMLElement) {
     if (id && name) starNames.set(id, name);
   });
 
+  // A pasted fragment may contain a literal percent sign or invalid UTF-8.
+  function readHash() {
+    try {
+      return decodeURIComponent(location.hash.slice(1));
+    } catch {
+      return '';
+    }
+  }
+
   type HistoryMode = 'push' | 'replace' | 'none';
   function setHash(hash: string, mode: HistoryMode, state?: { oqStep: 'part' | 'star'; part?: string; star?: string }) {
     if (mode === 'none') return;
@@ -159,7 +168,12 @@ export function initExplorer(root: HTMLElement) {
       a.style.left = `${x.toFixed(1)}px`;
       a.style.top = `${y.toFixed(1)}px`;
       // each part's label keeps its side (src/data/pillars.ts), unless it would run off the screen
-      const side = labelLeft[p.id as keyof typeof labelLeft][sh];
+      // On short landscape screens, give Intro and Contact the same label direction.
+      const shortIntro = sh === 'wide' && h < 560 && p.id === 'intro';
+      const side = !shortIntro && labelLeft[p.id as keyof typeof labelLeft][sh];
+      const inView = x >= 0 && x <= w && y >= 0 && y <= h;
+      const tabIndex = inView && current !== p.id ? 0 : -1;
+      if (a.tabIndex !== tabIndex) a.tabIndex = tabIndex;
       const flip = x + 125 > w ? true : x - 125 < 0 ? false : side;
       a.classList.toggle('part--flip-wide', flip);
       a.classList.toggle('part--flip-tall', flip);
@@ -173,7 +187,11 @@ export function initExplorer(root: HTMLElement) {
       // frame (which already holds the labels) fits the screen, centred on the part's place, kept inside the
       // edges and clear of the caption at the foot
       if (pos.size) {
-        const want = Math.min(0.62, ((w - 24) / lay.vw) * 0.9, (h - 140) / lay.vh);
+        // Standalone pages have a return link in the top left. Keep it clear.
+        const top = home ? 12 : 54;
+        // Keep a gap between the last row and the title, credit or neighbouring map links.
+        const bottom = sh === 'wide' ? 120 : home ? 204 : 160;
+        const want = Math.max(0.1, Math.min(0.62, ((w - 24) / lay.vw) * 0.9, (h - top - bottom) / lay.vh));
         // squeezed smaller than designed, the type gives a little too (never below 80 %)
         groups.get(current)!.style.setProperty('--xs', Math.max(0.8, Math.min(1, want / 0.62)).toFixed(3));
         const k = want / ((lay.w / lay.vw) * cam.s);
@@ -183,7 +201,7 @@ export function initExplorer(root: HTMLElement) {
         const hw = (lay.vw * want) / 2;
         const hh = (lay.vh * want) / 2;
         cx = Math.min(w - 12 - hw, Math.max(12 + hw, cx));
-        cy = Math.min(h - 120 - hh, Math.max(12 + hh, cy));
+        cy = Math.min(h - bottom - hh, Math.max(top + hh, cy));
         const [ox, oy] = toScreen(lay.cx, lay.cy);
         pos.forEach((p) => {
           p[0] = cx + (p[0] - ox) * k;
@@ -242,7 +260,7 @@ export function initExplorer(root: HTMLElement) {
       sharp = true;
       window.__oqSharpen = true;
       dispatchEvent(new CustomEvent('pillars:sharpen'));
-      if (!html.classList.contains('has-gl')) still.src = '/sky/pillars-max.webp';
+      if (!html.classList.contains('has-gl') && still.getAttribute('src') !== '/sky/pillars-max.webp') still.src = '/sky/pillars-max.webp';
     }
   }
 
@@ -331,7 +349,7 @@ export function initExplorer(root: HTMLElement) {
     groups.forEach((g) => g.querySelectorAll('[data-star]').forEach((a) => a.setAttribute('tabindex', '-1')));
     markers.forEach((a) => a.classList.remove('is-current'));
     opens.forEach((o) => (o.hidden = true));
-    if (home) setHash('', hist);
+    setHash('', hist);
     syncTitle();
     flyTo(ov, FLY_OUT);
     if (restoreFocus) markers.get(last)?.focus({ preventScroll: true });
@@ -464,7 +482,8 @@ export function initExplorer(root: HTMLElement) {
   );
   // a click anywhere else steps back: first the card, then the open part
   root.addEventListener('click', (ev) => {
-    if (ui(ev.target) || (ev.target as Element).closest('[data-star], [data-part]')) return;
+    // A related link already replaced the card body. Its former target is now detached.
+    if (ev.defaultPrevented || ui(ev.target) || (ev.target as Element).closest('[data-star], [data-part]')) return;
     back();
   });
 
@@ -475,7 +494,7 @@ export function initExplorer(root: HTMLElement) {
 
   /* ── browser history & back-to-pillars link ── */
   function syncFromHash() {
-    const hVal = decodeURIComponent(location.hash.slice(1));
+    const hVal = readHash();
     const starId = hVal.replace(/^[si]-/, '');
     if (partOfStar.has(starId) && /^[si]-/.test(hVal)) {
       if (selected !== starId) select(starId, 'none');
@@ -535,14 +554,14 @@ export function initExplorer(root: HTMLElement) {
   }).observe(root);
 
   /* ── start: a part's own page, a shared link (#research, #s-python), or the whole pillars ── */
-  const hash = decodeURIComponent(location.hash.slice(1));
+  const hash = readHash();
   const star = hash.replace(/^[si]-/, '');
   if (partOfStar.has(star) && /^[si]-/.test(hash)) {
     openPart(partOfStar.get(star)!, true, 'none');
     requestAnimationFrame(() => select(star, 'none'));
     scrollTo(0, 0);
   } else if (initialFocus || byId.has(hash)) {
-    openPart(initialFocus || hash, true, 'none');
+    openPart(byId.has(hash) ? hash : initialFocus, true, 'none');
   } else apply();
 
   // Vary each meteor's entry point and angle subtly in the upper sky after each pass

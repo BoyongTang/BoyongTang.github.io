@@ -88,6 +88,11 @@ const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
     style={`--pw:${objectPosition(fw, REF.wide.w, REF.wide.h)};--pt:${objectPosition(ft, REF.tall.w, REF.tall.h)}`}
     data-still
   />
+  <script is:inline>
+    if (!document.documentElement.classList.contains('has-gl') && document.documentElement.dataset.photo) {
+      document.currentScript.previousElementSibling.src = document.documentElement.dataset.photo;
+    }
+  </script>
   <div class="ex__veil" aria-hidden="true"></div>
   <!-- now and then a meteor crosses the sky -->
   <span class="ex__meteor" aria-hidden="true" style="--mx:12%;--my:14%;--ma:24deg;--mt:13s;--md:5s"></span>
@@ -143,7 +148,6 @@ const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
                 href={`#i-${s.id}`}
                 data-star={s.id}
                 tabindex="-1"
-                aria-label={[s.kind, s.name, s.sub].filter(Boolean).join(': ')}
                 style={`--i:${i}`}
               >
                 <circle class="xstar__hit" r="22" />
@@ -324,6 +328,7 @@ const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
     position: relative;
     height: calc(100svh - var(--nav-h));
     overflow: hidden;
+    overflow: clip;
     isolation: isolate;
     background: #050a1a;
     user-select: none;
@@ -424,6 +429,15 @@ const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
     pointer-events: none;
   }
 
+  /* Keep the open constellation in front of the dimmed section links. */
+  .ex.is-open .ex__stars {
+    z-index: 2;
+  }
+
+  .xpart:not(.is-open) .xstar {
+    pointer-events: none;
+  }
+
   .xpart {
     opacity: 0;
     visibility: hidden;
@@ -479,6 +493,11 @@ const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
     pointer-events: auto;
     cursor: pointer;
     outline: none;
+  }
+
+  /* Keep letter spacing and gaps between glyphs clickable, including in WebKit. */
+  .xpart.is-open .xstar text {
+    pointer-events: bounding-box;
   }
 
   .xstar__hit {
@@ -855,6 +874,21 @@ const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
     animation: none;
   }
 
+  /* The visible words are part of the link. Hidden labels must not steal taps. */
+  .ex:not(.is-open) .part__label {
+    pointer-events: auto;
+  }
+
+  @media (max-aspect-ratio: 9 / 10) and (max-height: 700px) {
+    .ex:not(.is-open) [data-part='contact'] .part__label {
+      translate: 0 -9px;
+    }
+
+    .ex:not(.is-open) [data-part='news'] .part__label {
+      translate: 0 5px;
+    }
+  }
+
   .part__label {
     position: absolute;
     left: calc(50% + 22px);
@@ -999,6 +1033,7 @@ const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
 
   /* with a part open, the hint steps aside */
   .ex.is-open .ex__more {
+    visibility: hidden;
     opacity: 0;
     pointer-events: none;
   }
@@ -1225,6 +1260,43 @@ const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
       width: auto;
       max-height: min(68%, calc(100% - 140px));
       border-radius: var(--radius-md) var(--radius-md) 0 0;
+    }
+  }
+
+  /* A short landscape viewport has no room for the name and hint below the map. */
+  @media (orientation: landscape) and (max-height: 415px) {
+    .ex:not(.is-open) [data-part='contact'] .part__label {
+      left: auto;
+      right: calc(50% + 22px);
+      align-items: flex-end;
+      translate: 0 -6px;
+    }
+
+    .ex--home:not(.is-open) .ex__caption {
+      top: 16px;
+      bottom: auto;
+      left: var(--gutter);
+      transform: none;
+      width: auto;
+    }
+
+    .ex--home:not(.is-open) .ex__foot {
+      right: calc(var(--gutter) + 174px);
+      bottom: 10px;
+    }
+
+    .ex--home:not(.is-open) .ex__credit {
+      font-size: 10px;
+      line-height: 1.4;
+    }
+
+    .ex__more {
+      bottom: 12px;
+      left: auto;
+      right: var(--gutter);
+      transform: none;
+      font-size: 10px;
+      letter-spacing: 0.12em;
     }
   }
 
